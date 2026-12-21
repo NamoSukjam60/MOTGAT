@@ -1,0 +1,3519 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>TGAT2 พับกล่อง 3D Lab</title>
+
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Load Fonts: Plus Jakarta Sans + Noto Sans Thai -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Load Three.js r128 -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <script>
+    // Configure Tailwind font family extensions
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans Thai"', '"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+            display: ['"Plus Jakarta Sans"', '"Noto Sans Thai"', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Ensure crisp rendering, prevent pull-to-refresh/scroll clash on 3D canvas */
+    html, body {
+      overflow-x: hidden;
+      font-family: "Noto Sans Thai", "Plus Jakarta Sans", system-ui, sans-serif;
+    }
+    #threeContainer canvas {
+      display: block;
+      width: 100% !important;
+      height: 100% !important;
+      touch-action: none;
+      cursor: grab;
+    }
+    #threeContainer canvas:active {
+      cursor: grabbing;
+    }
+    #drawPadCanvas {
+      touch-action: none;
+      cursor: crosshair;
+    }
+    /* Custom compact scrollbar */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    /* Custom slider thumb styling */
+    input[type="range"].fold-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 8px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #e0e7ff 0%, #c7d2fe 100%);
+      outline: none;
+    }
+    input[type="range"].fold-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      background: #4f46e5;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 8px rgba(79, 70, 229, 0.45);
+      cursor: pointer;
+    }
+    input[type="range"].fold-slider::-moz-range-thumb {
+      width: 22px;
+      height: 22px;
+      border-radius: 999px;
+      background: #4f46e5;
+      border: 3px solid #ffffff;
+      box-shadow: 0 2px 8px rgba(79, 70, 229, 0.45);
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- ============ TOP NAVIGATION HEADER ============ -->
+  <header class="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200/80 shadow-sm">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-2.5 shrink-0">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-600 to-violet-600 flex items-center justify-center text-white shadow-sm shrink-0">
+          <!-- Minimal inline SVG isometric cube mark -->
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"></path>
+            <polyline points="3.27 6.96 12 12.01 20.73 6.96"></polyline>
+            <line x1="12" y1="22.08" x2="12" y2="12"></line>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-extrabold text-slate-900 leading-tight font-display">TGAT2 พับกล่อง 3D Lab</h1>
+          <p class="text-[11px] text-slate-500 hidden sm:block leading-tight">คลี่–พับ–หมุน 360° · คลังข้อสอบ 20 ข้อ · 44 สัญลักษณ์</p>
+        </div>
+      </div>
+
+      <!-- Mode Switcher Tabs -->
+      <nav class="flex items-center bg-slate-100 p-1 rounded-xl border border-slate-200/70 shrink-0 overflow-x-auto max-w-full" aria-label="เลือกโหมดการใช้งาน">
+        <button id="tabQuiz" class="mode-tab whitespace-nowrap px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all bg-white text-indigo-700 shadow-sm">
+          ฝึกทำโจทย์
+        </button>
+        <button id="tabSandbox" class="mode-tab whitespace-nowrap inline-flex items-center gap-1 px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900">
+          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path></svg>
+          สร้างกล่องเอง
+        </button>
+        <button id="tabGuide" class="mode-tab whitespace-nowrap px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all text-slate-600 hover:text-slate-900">
+          สรุปเทคนิค
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ============ MAIN RESPONSIVE WORKSPACE ============ -->
+  <main class="max-w-7xl w-full mx-auto px-3 sm:px-5 py-4 flex-1 grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+
+    <!-- ============ LEFT / TOP: INTERACTIVE 3D STAGE ============ -->
+    <section class="lg:col-span-7 lg:sticky lg:top-[76px] flex flex-col gap-3">
+      <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm overflow-hidden">
+        <!-- Stage Top Bar -->
+        <div class="px-3.5 py-2.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2 bg-slate-50/60">
+          <div class="flex items-center gap-2 min-w-0">
+            <span id="foldStateBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-700 shrink-0">
+              แผ่นคลี่ 2D
+            </span>
+            <h2 id="stageTitleText" class="text-xs sm:text-sm font-bold text-slate-800 truncate">ข้อ 1 · แผ่นคลี่รูปกางเขน 1-4-1</h2>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="btnToggleOpposite" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition" title="ไฮไลต์สีคู่หน้าตรงข้าม">
+              สีคู่ตรงข้าม
+            </button>
+            <button id="btnToggleLabels" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition" title="แสดง/ซ่อนชื่อหน้าบนกล่อง">
+              ชื่อหน้า
+            </button>
+            <button id="btnResetCam" class="p-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50 transition" title="รีเซ็ตมุมกล้อง">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path><path d="M3 3v5h5"></path></svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- 3D Viewport Container -->
+        <div class="relative w-full h-[300px] sm:h-[380px] lg:h-[440px] bg-gradient-to-b from-slate-100 via-white to-indigo-50/40 select-none overflow-hidden">
+          <div id="threeContainer" class="w-full h-full"></div>
+
+          <!-- WebGL Fallback Message -->
+          <div id="webglFallback" class="hidden absolute inset-0 flex items-center justify-center p-6 text-center bg-slate-50">
+            <div class="max-w-sm space-y-2">
+              <p class="text-sm font-bold text-slate-800">อุปกรณ์หรือเบราว์เซอร์นี้ไม่รองรับ WebGL 3D</p>
+              <p class="text-xs text-slate-500">แต่คุณยังสามารถฝึกทำโจทย์และดูรูป Isometric 2D ที่คำนวณจากเวกเตอร์ 3 มิติจริงได้ครบทุกข้อครับ</p>
+            </div>
+          </div>
+
+          <!-- Exam Mode Lock Overlay (shown only when examModeToggle is ON and unanswered) -->
+          <div id="examLockOverlay" class="hidden absolute inset-0 z-10 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-5 text-center">
+            <div class="bg-white/95 rounded-2xl p-5 max-w-xs shadow-xl border border-slate-200 space-y-2">
+              <div class="w-10 h-10 mx-auto rounded-full bg-amber-100 text-amber-700 flex items-center justify-center text-lg font-bold">!</div>
+              <p class="text-sm font-extrabold text-slate-900">โหมดจำลองสนามสอบเปิดอยู่</p>
+              <p class="text-xs text-slate-600 leading-relaxed">ลองจินตนาการการพับจากแผ่นคลี่ 2D แล้วเลือกคำตอบด้านขวา พอตรวจคำตอบระบบจะปลดล็อกกล่อง 3D ให้หมุนเช็กทันทีครับ</p>
+            </div>
+          </div>
+
+          <!-- Opposite Pairs Legend Pill -->
+          <div id="oppositeLegend" class="hidden absolute top-2.5 left-2.5 z-[5] flex flex-wrap gap-1.5 pointer-events-none"></div>
+
+          <!-- Helper Orbit Hint -->
+          <div class="absolute bottom-2.5 left-1/2 -translate-x-1/2 px-2.5 py-1 rounded-full bg-slate-900/60 text-white text-[10px] sm:text-[11px] font-medium backdrop-blur-sm pointer-events-none whitespace-nowrap">
+            ลากหมุนได้ 360° · เลื่อนลูกกลิ้ง/ถ่างนิ้วเพื่อซูม
+          </div>
+        </div>
+
+        <!-- Folding Controls Footer -->
+        <div class="p-3 sm:p-4 border-t border-slate-100 bg-white space-y-3">
+          <div class="flex items-center gap-3">
+            <span class="text-[11px] font-bold text-slate-500 shrink-0">คลี่</span>
+            <input id="foldSlider" type="range" min="0" max="100" value="0" class="fold-slider flex-1 w-full" aria-label="ปรับระดับการพับกล่อง" />
+            <span class="text-[11px] font-bold text-indigo-700 shrink-0 w-10 text-right tabular-nums" id="foldPercentText">0%</span>
+          </div>
+
+          <div class="grid grid-cols-3 gap-2">
+            <button id="btnUnfold" class="py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 active:scale-[0.98] transition">
+              คลี่กล่อง (0%)
+            </button>
+            <button id="btnPlayPause" class="py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 active:scale-[0.98] transition inline-flex items-center justify-center gap-1.5">
+              <svg id="iconPlay" class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>
+              <svg id="iconPause" class="w-4 h-4 shrink-0 hidden" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect></svg>
+              <span>เล่นวน</span>
+            </button>
+            <button id="btnFold" class="py-2.5 px-2 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 text-white shadow-sm hover:bg-indigo-700 active:scale-[0.98] transition">
+              พับกล่อง (100%)
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ RIGHT / BOTTOM: ACTIVE MODE PANELS ============ -->
+    <section class="lg:col-span-5 flex flex-col gap-4">
+
+      <!-- ============ PANEL 1: QUIZ MODE ============ -->
+      <div id="panelQuiz" class="flex flex-col gap-4">
+        <!-- Problem Selector & Score Header -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4">
+          <div class="flex items-center justify-between gap-2 mb-2.5">
+            <div>
+              <h2 class="text-sm sm:text-base font-bold text-slate-900">คลังโจทย์แนว TGAT2 พับกล่อง</h2>
+              <p class="text-[11px] text-slate-500">ครบ 11 รูปแบบแผ่นคลี่ · คัดแบบยากหลอกเนียน พร้อมสุ่มเพิ่มได้ไม่จำกัด</p>
+            </div>
+            <div class="flex items-center gap-1.5 px-2.5 py-1 rounded-xl bg-emerald-50 border border-emerald-200 shrink-0">
+              <span class="text-[11px] font-semibold text-emerald-700">ถูก</span>
+              <span id="scoreCounter" class="text-sm font-extrabold text-emerald-700 font-display tabular-nums">0/20</span>
+            </div>
+          </div>
+
+          <!-- Difficulty Filter & Infinite Hard Generator -->
+          <div class="flex flex-wrap items-center justify-between gap-1.5 mb-2.5">
+            <div class="flex items-center gap-1" id="quizFilterGroup">
+              <button data-filter="all" class="quiz-filter-btn px-2 py-1 rounded-lg text-[11px] font-bold bg-slate-900 text-white transition">ทั้งหมด</button>
+              <button data-filter="easy" class="quiz-filter-btn px-2 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">ง่าย–กลาง</button>
+              <button data-filter="hard" class="quiz-filter-btn px-2 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">ยาก–โหด</button>
+            </div>
+            <button id="btnRandomHardQ" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-gradient-to-r from-rose-600 to-indigo-600 hover:from-rose-700 hover:to-indigo-700 text-white shadow-sm active:scale-95 transition">
+              <span>🎲 สุ่มโจทย์โหด +1</span>
+            </button>
+          </div>
+
+          <!-- Compact Scrollable Question Pills -->
+          <div id="questionPills" class="flex flex-wrap gap-1.5 mb-3 max-h-[118px] overflow-y-auto custom-scroll pr-0.5"></div>
+
+          <!-- Practice vs Exam Simulation Toggle -->
+          <label class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl bg-slate-50 border border-slate-200/80 cursor-pointer select-none">
+            <div>
+              <span class="text-xs font-bold text-slate-700 block">โหมดจำลองสนามสอบ</span>
+              <span class="text-[11px] text-slate-500">ซ่อนโมเดล 3D จนกว่าจะกดตรวจคำตอบ</span>
+            </div>
+            <input id="examModeToggle" type="checkbox" class="w-4 h-4 accent-indigo-600 rounded cursor-pointer" />
+          </label>
+        </div>
+
+        <!-- Question Card & 4 Isometric Choices -->
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 space-y-3.5">
+          <div class="space-y-1.5">
+            <div class="flex flex-wrap items-center justify-between gap-1.5">
+              <h3 id="qTitle" class="text-sm sm:text-base font-extrabold text-slate-900"></h3>
+              <span id="qDiffBadge" class="px-2 py-0.5 rounded-full text-[11px] font-bold"></span>
+            </div>
+            <p id="qSource" class="text-[11px] font-medium text-indigo-600"></p>
+            <p id="qPrompt" class="text-xs sm:text-sm text-slate-700 leading-relaxed pt-0.5"></p>
+          </div>
+
+          <!-- Flat 2D Net Diagram -->
+          <div class="rounded-xl bg-slate-50 border border-slate-200 p-3 flex flex-col items-center gap-1.5">
+            <span class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">แผ่นคลี่ต้นฉบับ (2D Net)</span>
+            <div id="quizNet2D" class="flex items-center justify-center overflow-x-auto max-w-full py-1"></div>
+          </div>
+
+          <!-- 4 Generated Isometric Choice Cards -->
+          <div>
+            <p class="text-xs font-bold text-slate-600 mb-2">เลือกภาพกล่องที่พับได้จริง (ก–ง):</p>
+            <div id="choicesGrid" class="grid grid-cols-2 gap-2.5"></div>
+          </div>
+
+          <!-- Quiz Action Buttons -->
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 pt-1">
+            <button id="btnCheckAnswer" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 text-white hover:bg-indigo-700 active:scale-[0.98] shadow-sm transition">
+              ตรวจคำตอบ
+            </button>
+            <button id="btnExplainFold" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 active:scale-[0.98] transition">
+              พับเทียบมุมเฉลย
+            </button>
+            <button id="btnNextQuestion" class="py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 active:scale-[0.98] transition">
+              ข้อถัดไป →
+            </button>
+          </div>
+
+          <!-- Dynamic Explanation Box -->
+          <div id="explanationBox" class="hidden rounded-xl border p-3.5 space-y-2.5">
+            <div id="explainHeader" class="text-xs sm:text-sm font-extrabold"></div>
+            <p id="explainBody" class="text-xs text-slate-700 leading-relaxed"></p>
+            <div id="trapBreakdown" class="space-y-1.5 pt-1 border-t border-slate-200/70"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ PANEL 2: SANDBOX / BUILD YOUR OWN BOX ============ -->
+      <div id="panelSandbox" class="hidden flex-col gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 flex flex-col gap-3.5">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h2 class="text-sm sm:text-base font-bold text-slate-900">สร้างกล่องเอง (44 สัญลักษณ์ · ครบ 11 แผ่นคลี่)</h2>
+              <p class="text-[11px] text-slate-500">เลือก/วาดลายได้ทุกหน้า หมุน-กลับด้าน แล้วกดแปลงเป็นโจทย์ลองทายได้ทันที!</p>
+            </div>
+          </div>
+
+          <!-- Quick Sandbox Utility Actions -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5">
+            <button id="btnSandboxRandom" class="px-2 py-2 rounded-xl text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 active:scale-95 transition">
+              🎲 สุ่มลายยาก
+            </button>
+            <button id="btnSandboxNumbers" class="px-2 py-2 rounded-xl text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200 hover:bg-slate-200 active:scale-95 transition">
+              🔢 ใส่เลข 1–6
+            </button>
+            <button id="btnSandboxClearAll" class="px-2 py-2 rounded-xl text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 active:scale-95 transition">
+              ล้างทุกหน้า
+            </button>
+            <button id="btnSandboxChallenge" class="px-2 py-2 rounded-xl text-[11px] font-bold bg-gradient-to-r from-emerald-600 to-teal-600 text-white shadow-sm hover:from-emerald-700 hover:to-teal-700 active:scale-95 transition">
+              🎯 ลองทายกล่องนี้!
+            </button>
+          </div>
+
+          <!-- 11 Net Shape Picker -->
+          <div>
+            <label for="netPresetSelect" class="block text-xs font-bold text-slate-700 mb-1.5">1. เลือกรูปแบบแผ่นคลี่ลูกบาศก์ (11 แบบมาตรฐาน)</label>
+            <select id="netPresetSelect" class="w-full px-3 py-2 rounded-xl bg-slate-50 border border-slate-200 text-xs sm:text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"></select>
+          </div>
+
+          <!-- Interactive Net Editor + Per-Face Transform Controls -->
+          <div>
+            <div class="flex flex-wrap items-center justify-between gap-1.5 mb-1.5">
+              <span class="text-xs font-bold text-slate-700">2. เลือกหน้าที่จะแก้: <span id="activeFaceLabel" class="text-indigo-600">หน้า 1</span></span>
+              <div class="flex items-center gap-1">
+                <button id="btnRotateFace" class="inline-flex items-center gap-0.5 px-2 py-1 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 text-[11px] font-bold border border-indigo-200 transition" title="หมุนตามเข็ม 90 องศา">
+                  ↻ 90°
+                </button>
+                <button id="btnFlipFaceX" class="inline-flex items-center gap-0.5 px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold border border-slate-200 transition" title="กลับด้านซ้าย-ขวา (กระจก)">
+                  ⇄ กลับข้าง
+                </button>
+                <button id="btnFlipFaceY" class="inline-flex items-center gap-0.5 px-2 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-[11px] font-bold border border-slate-200 transition" title="กลับด้านบน-ล่าง">
+                  ⇅ กลับหัว
+                </button>
+              </div>
+            </div>
+            <div id="sandboxNet2D" class="rounded-xl bg-slate-50 border border-slate-200 p-3 flex items-center justify-center min-h-[148px] overflow-x-auto"></div>
+          </div>
+
+          <!-- Face Content Switcher: Symbol Preset vs Freehand Draw -->
+          <div>
+            <div class="flex items-center justify-between gap-2 mb-2">
+              <div class="flex items-center gap-1.5">
+                <button id="editorTabSymbol" class="px-3 py-1 rounded-lg text-xs font-bold bg-indigo-600 text-white transition">เลือกลายสำเร็จ (44)</button>
+                <button id="editorTabDraw" class="px-3 py-1 rounded-lg text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">วาดลายเอง</button>
+              </div>
+              <span id="activeFaceSymName" class="text-[11px] font-semibold text-slate-500 truncate max-w-[120px]"></span>
+            </div>
+
+            <!-- Symbol Preset Palette with Category Filter -->
+            <div id="symbolPaletteArea" class="space-y-2.5">
+              <div id="symbolCatBar" class="flex flex-wrap gap-1">
+                <button data-cat="all" class="sym-cat-btn px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-900 text-white transition">ทั้งหมด</button>
+                <button data-cat="corner" class="sym-cat-btn px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">ลายมุม/ทแยง</button>
+                <button data-cat="arrow" class="sym-cat-btn px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">ลูกศร/ขีด</button>
+                <button data-cat="shape" class="sym-cat-btn px-2 py-0.5 rounded-md text-[11px] font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition">อักษร/รูปทรง</button>
+              </div>
+              <div id="symbolGrid" class="grid grid-cols-6 sm:grid-cols-7 gap-1.5 max-h-[214px] overflow-y-auto custom-scroll pr-1"></div>
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-1.5 border-t border-slate-100">
+                <span class="text-[11px] font-semibold text-slate-500">สีพื้นหน้านี้:</span>
+                <div id="colorSwatches" class="flex flex-wrap items-center gap-1.5"></div>
+              </div>
+            </div>
+
+            <!-- Freehand Draw Pad -->
+            <div id="drawPadArea" class="hidden flex-col items-center gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200">
+              <p class="text-[11px] text-slate-500">วาดสัญลักษณ์ลงในช่อง (อัปเดตบนกล่อง 3D ทันที)</p>
+              <canvas id="drawPadCanvas" width="220" height="220" class="w-[184px] h-[184px] bg-white rounded-xl border-2 border-indigo-300 shadow-inner"></canvas>
+              <div class="flex flex-wrap items-center justify-center gap-1.5">
+                <button id="btnBrushBlack" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-900 text-white border border-slate-900">ดำ</button>
+                <button id="btnBrushIndigo" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-indigo-600 text-white">น้ำเงิน</button>
+                <button id="btnBrushRed" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-rose-600 text-white">แดง</button>
+                <button id="btnBrushTeal" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-teal-600 text-white">เขียว</button>
+                <button id="btnBrushEraser" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-300">ยางลบ</button>
+                <button id="btnClearDraw" class="px-2.5 py-1 rounded-lg text-[11px] font-bold bg-white text-slate-700 border border-slate-300 hover:bg-slate-100">ล้าง</button>
+              </div>
+              <div class="flex items-center gap-1.5 text-[11px]">
+                <span class="text-slate-500 font-semibold">ขนาดเส้น:</span>
+                <button data-bsize="6" class="brush-size-btn px-2 py-0.5 rounded-md border border-slate-200 bg-white text-slate-700 font-bold">บาง</button>
+                <button data-bsize="12" class="brush-size-btn px-2 py-0.5 rounded-md border border-indigo-600 bg-indigo-600 text-white font-bold">กลาง</button>
+                <button data-bsize="22" class="brush-size-btn px-2 py-0.5 rounded-md border border-slate-200 bg-white text-slate-700 font-bold">หนา</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Live Calculated Isometric Preview & Action -->
+          <div class="rounded-xl bg-indigo-50/70 border border-indigo-200/80 p-3 flex items-center justify-between gap-3">
+            <div>
+              <p class="text-xs font-bold text-indigo-900">มุมมองคำตอบที่พับได้จริง</p>
+              <p class="text-[11px] text-indigo-700/80 mt-0.5 leading-snug">คำนวณจากเวกเตอร์ 3D จริง · <span id="sandboxAngleText" class="font-bold">มุมที่ 1/24</span></p>
+              <button id="btnCyclePreviewAngle" class="mt-2 px-2.5 py-1 rounded-lg bg-white text-indigo-700 text-[11px] font-bold border border-indigo-200 hover:bg-indigo-50 transition">
+                เปลี่ยนมุม 3D ถัดไป ↻
+              </button>
+            </div>
+            <canvas id="sandboxIsoPreview" width="128" height="128" class="w-24 h-24 shrink-0 bg-white rounded-xl border border-indigo-200 shadow-sm"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- ============ PANEL 3: STRATEGY GUIDE ============ -->
+      <div id="panelGuide" class="hidden flex-col gap-4">
+        <div class="bg-white rounded-2xl border border-slate-200/90 shadow-sm p-4 sm:p-5 space-y-4">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900">สูตรลัดทำข้อสอบ TGAT2 พับกล่อง</h2>
+            <p class="text-xs text-slate-500 mt-0.5">สรุปเทคนิคตัดช้อยส์ไวในห้องสอบภายใน 30 วินาที</p>
+          </div>
+
+          <!-- Tip 1 -->
+          <div class="rounded-xl bg-indigo-50/70 border border-indigo-100 p-3.5 space-y-1.5">
+            <h3 class="text-sm font-bold text-indigo-900">1. กฎคู่หน้าตรงข้าม (เว้นหนึ่งช่อง = ตรงข้ามกัน)</h3>
+            <p class="text-xs text-slate-700 leading-relaxed">ในแนวเส้นตรงที่มี 3 หรือ 4 ช่องติดกัน ให้กระโดดข้าม 1 ช่องจะเป็นหน้าตรงข้ามกันเสมอ ส่วน <b>คู่ตรงข้ามไม่มีทางมองเห็นพร้อมกันบนลูกบาศก์!</b></p>
+            <div class="grid grid-cols-3 gap-2 pt-1.5 text-[11px] text-center font-bold">
+              <div class="bg-white rounded-lg p-2 border border-indigo-100 text-indigo-800">1-4-1<br><span class="font-normal text-slate-500">ปีกบน ↔ ปีกล่าง</span></div>
+              <div class="bg-white rounded-lg p-2 border border-indigo-100 text-emerald-800">2-2-2 ขั้นบันได<br><span class="font-normal text-slate-500">กฎตัว Z: 1-4, 2-5, 3-6</span></div>
+              <div class="bg-white rounded-lg p-2 border border-indigo-100 text-amber-800">3-3 ซิกแซก<br><span class="font-normal text-slate-500">หน้า 1-3, 2-5, 4-6</span></div>
+            </div>
+          </div>
+
+          <!-- Tip 2 -->
+          <div class="rounded-xl bg-emerald-50/70 border border-emerald-100 p-3.5 space-y-1.5">
+            <h3 class="text-sm font-bold text-emerald-900">2. เทคนิคกลิ้งปีก (หมุน 90° ต่อรอยพับ)</h3>
+            <p class="text-xs text-slate-700 leading-relaxed">เวลาเลื่อนหน้าหนึ่งไปติดกับขอบด้านข้างในแผ่นคลี่เพื่อเทียบมุมตัว L ให้<b>หมุนหน้านั้น 90° ตามทิศที่กลิ้ง</b> ทุกครั้งที่ข้ามมุม 90° หนึ่งครั้ง (เช่น ปีกบนที่อยู่เหนือช่องซ้ายสุด เมื่อกลิ้งมาอยู่เหนือช่องกลางต้องหมุนตามเข็ม 90°)</p>
+          </div>
+
+          <!-- Tip 3 -->
+          <div class="rounded-xl bg-rose-50/70 border border-rose-100 p-3.5 space-y-1.5">
+            <h3 class="text-sm font-bold text-rose-900">3. ระวังกับดักยอดฮิต: ลายสะท้อนกระจก</h3>
+            <p class="text-xs text-slate-700 leading-relaxed">ข้อสอบระดับยากจะเอา 3 หน้าถูกมาครบหมด ไม่มีหน้าตรงข้ามให้ตัด! แต่จะแอบ<b>พลิกลายซ้าย–ขวาเหมือนส่องกระจก</b> (เช่น ตัว R, N, Z, เลข 4, กังหัน, หรือรอยบากรูกุญแจ) หรือ<b>สลับหน้าซ้าย–ขวาของตัว L</b> ซึ่งทำให้ทวนเข็มกลายเป็นตามเข็ม!</p>
+          </div>
+
+          <!-- Tip 4 -->
+          <div class="rounded-xl bg-amber-50/70 border border-amber-100 p-3.5 space-y-1.5">
+            <h3 class="text-sm font-bold text-amber-900">4. ปักหมุดมุมตัว L (3 จุดเชื่อม)</h3>
+            <p class="text-xs text-slate-700 leading-relaxed">เลือกจุดมุมยอดที่ทั้ง 3 หน้ามาชนกันเป็นจุดเดียวบนกล่อง แล้วตรวจทีละหน้าว่า <b>ส่วนดำ / จุด / ปลายลูกศร</b> หันเข้าหาจุดมุมนั้นหรือหนีออกจากจุดมุมนั้น วิธีนี้แม่น 100% แม้ลายจะคล้ายกันทั้ง 6 ด้าน</p>
+          </div>
+        </div>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- Toast Notification Pill (Zero alert()/confirm()) -->
+  <div id="toastBox" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-3 transition-all duration-200">
+    <div class="px-4 py-2 rounded-full bg-slate-900/95 text-white text-xs sm:text-sm font-semibold shadow-lg backdrop-blur-sm border border-white/10">
+      <span id="toastText"></span>
+    </div>
+  </div>
+
+  <!-- ============ APPLICATION LOGIC ============ -->
+  <script>
+    'use strict';
+
+    // =========================================================================
+    // 1. ALL 11 STANDARD CUBE NET PRESETS
+    // =========================================================================
+    const NET_PRESETS = [
+      { name: '1. กางเขนมาตรฐาน (1-4-1 Cross)',     cells: [[0,1],[1,0],[1,1],[1,2],[1,3],[2,1]], rootIdx: 2 },
+      { name: '2. 1-4-1 ปีกบนเลื่อนขวา',           cells: [[0,2],[1,0],[1,1],[1,2],[1,3],[2,1]], rootIdx: 2 },
+      { name: '3. 1-4-1 ปีกเยื้องซ้าย',             cells: [[0,0],[1,0],[1,1],[1,2],[1,3],[2,1]], rootIdx: 2 },
+      { name: '4. 1-4-1 ปีกฝั่งเดียวกัน',           cells: [[0,0],[1,0],[1,1],[1,2],[1,3],[2,0]], rootIdx: 2 },
+      { name: '5. 1-4-1 ตัว T เยื้อง',              cells: [[0,0],[1,0],[1,1],[1,2],[1,3],[2,2]], rootIdx: 2 },
+      { name: '6. 1-4-1 รูปตัว S (S-Wing)',        cells: [[0,0],[1,0],[1,1],[1,2],[1,3],[2,3]], rootIdx: 2 },
+      { name: '7. 2-3-1 แบบ A (MyTCAS)',            cells: [[0,0],[0,1],[1,1],[1,2],[1,3],[2,1]], rootIdx: 2 },
+      { name: '8. 2-3-1 แบบ B (เยื้องกลาง)',        cells: [[0,0],[0,1],[1,1],[1,2],[1,3],[2,2]], rootIdx: 2 },
+      { name: '9. 2-3-1 แบบ C (ชนมุมทแยง)',         cells: [[0,0],[0,1],[1,1],[1,2],[1,3],[2,3]], rootIdx: 2 },
+      { name: '10. ซิกแซก 3-3 (Zigzag)',            cells: [[0,0],[0,1],[0,2],[1,2],[1,3],[1,4]], rootIdx: 2 },
+      { name: '11. ขั้นบันได 2-2-2 (Staircase)',    cells: [[0,0],[0,1],[1,1],[1,2],[2,2],[2,3]], rootIdx: 2 }
+    ];
+
+    // Colors used to highlight the 3 opposite face pairs
+    const OPPOSITE_PALETTE = [
+      { ring: '#2563eb', soft: '#dbeafe', text: '#1e40af', label: 'คู่ A' },
+      { ring: '#059669', soft: '#d1fae5', text: '#065f46', label: 'คู่ B' },
+      { ring: '#d97706', soft: '#fef3c7', text: '#92400e', label: 'คู่ C' }
+    ];
+
+    // Face background tint swatches for Sandbox mode
+    const FACE_COLORS = [
+      '#ffffff', '#eef2ff', '#e0f2fe', '#ecfdf5', '#fef9c3', '#fff7ed', '#fef2f2', '#e2e8f0'
+    ];
+
+    // =========================================================================
+    // 2. SYMBOL LIBRARY (44 CRISP TGAT2 SYMBOLS)
+    // =========================================================================
+    // cat: 'corner' | 'arrow' | 'shape'
+    const SYMBOLS = [
+      // --- Core 19 Symbols ---
+      { id: 'arrowUp', cat: 'arrow', label: 'ลูกศรขึ้น', draw: (c, s) => {
+        c.fillStyle = '#0f172a';
+        c.beginPath();
+        c.moveTo(s*0.5, s*0.14);
+        c.lineTo(s*0.80, s*0.48);
+        c.lineTo(s*0.62, s*0.48);
+        c.lineTo(s*0.62, s*0.86);
+        c.lineTo(s*0.38, s*0.86);
+        c.lineTo(s*0.38, s*0.48);
+        c.lineTo(s*0.20, s*0.48);
+        c.closePath();
+        c.fill();
+      }},
+      { id: 'triRight', cat: 'shape', label: 'สามเหลี่ยมมีจุด', draw: (c, s) => {
+        c.fillStyle = '#1e293b';
+        c.beginPath();
+        c.moveTo(s*0.22, s*0.16);
+        c.lineTo(s*0.84, s*0.50);
+        c.lineTo(s*0.22, s*0.84);
+        c.closePath();
+        c.fill();
+        c.fillStyle = '#f8fafc';
+        c.beginPath();
+        c.arc(s*0.40, s*0.38, s*0.06, 0, Math.PI*2);
+        c.fill();
+      }},
+      { id: 'letterK', cat: 'shape', label: 'ตัว K', draw: (c, s) => {
+        c.fillStyle = '#0f172a';
+        c.font = `800 ${s*0.66}px "Plus Jakarta Sans", sans-serif`;
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillText('K', s*0.52, s*0.53);
+      }},
+      { id: 'letterP', cat: 'shape', label: 'ตัว P', draw: (c, s) => {
+        c.fillStyle = '#0f172a';
+        c.font = `800 ${s*0.66}px "Plus Jakarta Sans", sans-serif`;
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillText('P', s*0.52, s*0.53);
+      }},
+      { id: 'letterF', cat: 'shape', label: 'ตัว F', draw: (c, s) => {
+        c.fillStyle = '#0f172a';
+        c.font = `800 ${s*0.66}px "Plus Jakarta Sans", sans-serif`;
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillText('F', s*0.52, s*0.53);
+      }},
+      { id: 'digit7', cat: 'shape', label: 'เลข 7 ขีดกลาง', draw: (c, s) => {
+        c.fillStyle = '#0f172a';
+        c.font = `800 ${s*0.66}px "Plus Jakarta Sans", sans-serif`;
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillText('7', s*0.50, s*0.53);
+        c.strokeStyle = '#0f172a';
+        c.lineWidth = s*0.06;
+        c.beginPath();
+        c.moveTo(s*0.30, s*0.52);
+        c.lineTo(s*0.70, s*0.52);
+        c.stroke();
+      }},
+      { id: 'crescent', cat: 'shape', label: 'จันทร์เสี้ยว', draw: (c, s) => {
+        c.fillStyle = '#0f172a';
+        c.beginPath();
+        c.arc(s*0.48, s*0.50, s*0.33, 0, Math.PI*2);
+        c.fill();
+        c.fillStyle = c._faceBg || '#ffffff';
+        c.beginPath();
+        c.arc(s*0.60, s*0.44, s*0.26, 0, Math.PI*2);
+        c.fill();
+      }},
+      { id: 'diagSplit', cat: 'corner', label: 'ทแยงครึ่งดำ', draw: (c, s) => {
+        c.fillStyle = '#0f172a';
+        c.beginPath();
+        c.moveTo(0, 0);
+        c.lineTo(s, 0);
+        c.lineTo(0, s);
+        c.closePath();
+        c.fill();
+        c.strokeStyle = '#0f172a';
+        c.lineWidth = s*0.03;
+        c.beginPath();
+        c.moveTo(s, 0);
+        c.lineTo(0, s);
+        c.stroke();
+      }},
+      { id: 'lCorner', cat: 'corner', label: 'มุมตัว L', draw: (c, s) => {
+        c.fillStyle = '#0f172a';
+        c.beginPath();
+        c.moveTo(s*0.18, s*0.18);
+        c.lineTo(s*0.42, s*0.18);
+        c.lineTo(s*0.42, s*0.60);
+        c.lineTo(s*0.82, s*0.60);
+        c.lineTo(s*0.82, s*0.82);
+        c.lineTo(s*0.18, s*0.82);
+        c.closePath();
+        c.fill();
+      }},
+      { id: 'chevron', cat: 'arrow', label: 'เครื่องหมาย >', draw: (c, s) => {
+        c.strokeStyle = '#0f172a';
+        c.lineWidth = s*0.13;
+        c.lineCap = 'round';
+        c.lineJoin = 'round';
+        c.beginPath();
+        c.moveTo(s*0.30, s*0.22);
+        c.lineTo(s*0.68, s*0.50);
+        c.lineTo(s*0.30, s*0.78);
+        c.stroke();
+      }},
+      { id: 'tBar', cat: 'arrow', label: 'ตัว T', draw: (c, s) => {
+        c.fillStyle = '#0f172a';
+        c.fillRect(s*0.16, s*0.20, s*0.68, s*0.18);
+        c.fillRect(s*0.41, s*0.36, s*0.18, s*0.46);
+      }},
+      { id: 'dotRing', cat: 'shape', label: 'วงกลมมีจุด', draw: (c, s) => {
+        c.strokeStyle = '#0f172a';
+        c.lineWidth = s*0.09;
+        c.beginPath();
+        c.arc(s*0.5, s*0.5, s*0.30, 0, Math.PI*2);
+        c.stroke();
+        c.fillStyle = '#0f172a';
+        c.beginPath();
+        c.arc(s*0.5, s*0.5, s*0.11, 0, Math.PI*2);
+        c.fill();
+      }},
+      { id: 'halfCircle', cat: 'shape', label: 'ครึ่งวงกลมบน', draw: (c, s) => {
+        c.fillStyle = '#0f172a';
+        c.beginPath();
+        c.arc(s*0.5, s*0.56, s*0.32, Math.PI, 0, false);
+        c.closePath();
+        c.fill();
+        c.strokeStyle = '#0f172a';
+        c.lineWidth = s*0.06;
+        c.beginPath();
+        c.moveTo(s*0.16, s*0.66);
+        c.lineTo(s*0.84, s*0.66);
+        c.stroke();
+      }},
+      { id: 'cornerDot', cat: 'corner', label: 'เส้นทแยง+จุดมุม', draw: (c, s) => {
+        c.strokeStyle = '#0f172a';
+        c.lineWidth = s*0.09;
+        c.beginPath();
+        c.moveTo(s*0.12, s*0.88);
+        c.lineTo(s*0.88, s*0.12);
+        c.stroke();
+        c.fillStyle = '#0f172a';
+        c.beginPath();
+        c.arc(s*0.26, s*0.26, s*0.11, 0, Math.PI*2);
+        c.fill();
+      }},
+      { id: 'doubleBar', cat: 'arrow', label: 'แถบคู่+จุดบน', draw: (c, s) => {
+        c.fillStyle = '#0f172a';
+        c.fillRect(s*0.25, s*0.18, s*0.16, s*0.66);
+        c.fillRect(s*0.59, s*0.18, s*0.16, s*0.66);
+        c.beginPath();
+        c.arc(s*0.5, s*0.20, s*0.065, 0, Math.PI*2);
+        c.fill();
+      }},
+      { id: 'threeDots', cat: 'corner', label: 'สามจุดมุม', draw: (c, s) => {
+        c.fillStyle = '#0f172a';
+        [[0.26,0.26],[0.74,0.26],[0.26,0.74]].forEach(([x,y]) => {
+          c.beginPath();
+          c.arc(s*x, s*y, s*0.11, 0, Math.PI*2);
+          c.fill();
+        });
+      }},
+      { id: 'stripeCorner', cat: 'corner', label: 'มุมแถบดำ', draw: (c, s) => {
+        c.fillStyle = '#0f172a';
+        c.fillRect(0, 0, s, s*0.26);
+        c.fillRect(0, 0, s*0.26, s);
+        c.beginPath();
+        c.arc(s*0.68, s*0.68, s*0.12, 0, Math.PI*2);
+        c.fill();
+      }},
+      { id: 'bowtie', cat: 'shape', label: 'หูกระต่าย+จุด', draw: (c, s) => {
+        c.fillStyle = '#0f172a';
+        c.beginPath();
+        c.moveTo(s*0.16, s*0.22);
+        c.lineTo(s*0.50, s*0.50);
+        c.lineTo(s*0.16, s*0.78);
+        c.closePath();
+        c.fill();
+        c.beginPath();
+        c.moveTo(s*0.84, s*0.22);
+        c.lineTo(s*0.50, s*0.50);
+        c.lineTo(s*0.84, s*0.78);
+        c.closePath();
+        c.fill();
+        c.beginPath();
+        c.arc(s*0.50, s*0.22, s*0.075, 0, Math.PI*2);
+        c.fill();
+      }},
+      { id: 'plusCorner', cat: 'corner', label: 'กากบาท+จุดมุม', draw: (c, s) => {
+        c.fillStyle = '#0f172a';
+        c.fillRect(s*0.42, s*0.18, s*0.16, s*0.64);
+        c.fillRect(s*0.18, s*0.42, s*0.64, s*0.16);
+        c.beginPath();
+        c.arc(s*0.24, s*0.24, s*0.085, 0, Math.PI*2);
+        c.fill();
+      }},
+
+      // --- 24 Tricky Asymmetric TGAT2 Symbols ---
+      { id: 'diagArrow', cat: 'arrow', label: 'ลูกศรทแยง+จุด', draw: (c, s) => {
+        c.strokeStyle = '#0f172a';
+        c.lineWidth = s*0.11;
+        c.lineCap = 'round';
+        c.beginPath();
+        c.moveTo(s*0.20, s*0.80);
+        c.lineTo(s*0.76, s*0.24);
+        c.stroke();
+        c.fillStyle = '#0f172a';
+        c.beginPath();
+        c.moveTo(s*0.82, s*0.18);
+        c.lineTo(s*0.48, s*0.20);
+        c.lineTo(s*0.80, s*0.52);
+        c.closePath();
+        c.fill();
+        c.beginPath();
+        c.arc(s*0.26, s*0.28, s*0.09, 0, Math.PI*2);
+        c.fill();
+      }},
+      { id: 'quarterCorner', cat: 'corner', label: 'เสี้ยววงกลมมุม', draw: (c, s) => {
+        c.fillStyle = '#0f172a';
+        c.beginPath();
+        c.moveTo(0, 0);
+        c.arc(0, 0, s*0.68, 0, Math.PI/2);
+        c.closePath();
+        c.fill();
+        c.fillStyle = c._faceBg || '#ffffff';
+        c.beginPath();
+        c.arc(s*0.24, s*0.24, s*0.11, 0, Math.PI*2);
+        c.fill();
+        c.fillStyle = '#0f172a';
+        c.fillRect(s*0.68, s*0.68, s*0.18, s*0.18);
+      }},
+      { id: 'pinwheel', cat: 'shape', label: 'กังหัน 3 แฉก', draw: (c, s) => {
+        c.fillStyle = '#0f172a';
+        for (let k = 0; k < 3; k++) {
+          c.save();
+          c.translate(s*0.5, s*0.5);
+          c.rotate((k * 2 * Math.PI) / 3);
+          c.beginPath();
+          c.moveTo(0, 0);
+          c.lineTo(s*0.08, -s*0.36);
+          c.lineTo(s*0.32, -s*0.18);
+          c.closePath();
+          c.fill();
+          c.restore();
+        }
+        c.beginPath();
+        c.arc(s*0.5, s*0.5, s*0.08, 0, Math.PI*2);
+        c.fill();
+      }},
+      { id: 'checkerDot', cat: 'corner', label: 'ตารางหมากรุก+จุด', draw: (c, s) => {
+        c.fillStyle = '#0f172a';
+        c.fillRect(0, 0, s*0.5, s*0.5);
+        c.fillRect(s*0.5, s*0.5, s*0.5, s*0.5);
+        c.beginPath();
+        c.arc(s*0.75, s*0.25, s*0.11, 0, Math.PI*2);
+        c.fill();
+      }},
+      { id: 'splitHalfDot', cat: 'corner', label: 'ครึ่งดำ-ขาว+จุด', draw: (c, s) => {
+        c.fillStyle = '#0f172a';
+        c.fillRect(0, 0, s*0.5, s);
+        c.fillStyle = c._faceBg || '#ffffff';
+        c.beginPath();
+        c.arc(s*0.25, s*0.24, s*0.10, 0, Math.PI*2);
+        c.fill();
+        c.fillStyle = '#0f172a';
+        c.beginPath();
+        c.arc(s*0.75, s*0.76, s*0.10, 0, Math.PI*2);
+        c.fill();
+      }},
+      { id: 'stairStep', cat: 'corner', label: 'ขั้นบันไดทึบ', draw: (c, s) => {
+        c.fillStyle = '#0f172a';
+        c.beginPath();
+        c.moveTo(0, s);
+        c.lineTo(s, s);
+        c.lineTo(s, s*0.28);
+        c.lineTo(s*0.66, s*0.28);
+        c.lineTo(s*0.66, s*0.62);
+        c.lineTo(s*0.32, s*0.62);
+        c.lineTo(s*0.32, s);
+        c.closePath();
+        c.fill();
+      }},
+      { id: 'hookArrow', cat: 'arrow', label: 'ลูกศรหักศอก', draw: (c, s) => {
+        c.strokeStyle = '#0f172a';
+        c.lineWidth = s*0.11;
+        c.lineCap = 'square';
+        c.lineJoin = 'miter';
+        c.beginPath();
+        c.moveTo(s*0.26, s*0.80);
+        c.lineTo(s*0.26, s*0.32);
+        c.lineTo(s*0.68, s*0.32);
+        c.stroke();
+        c.fillStyle = '#0f172a';
+        c.beginPath();
+        c.moveTo(s*0.84, s*0.32);
+        c.lineTo(s*0.58, s*0.14);
+        c.lineTo(s*0.58, s*0.50);
+        c.closePath();
+        c.fill();
+      }},
+      { id: 'zBlock', cat: 'arrow', label: 'ลายตัว Z หนา', draw: (c, s) => {
+        c.fillStyle = '#0f172a';
+        c.fillRect(s*0.16, s*0.16, s*0.68, s*0.16);
+        c.fillRect(s*0.16, s*0.68, s*0.68, s*0.16);
+        c.beginPath();
+        c.moveTo(s*0.68, s*0.32);
+        c.lineTo(s*0.84, s*0.32);
+        c.lineTo(s*0.32, s*0.68);
+        c.lineTo(s*0.16, s*0.68);
+        c.closePath();
+        c.fill();
+      }},
+      { id: 'triCorner2', cat: 'corner', label: 'สามเหลี่ยมมุมคู่', draw: (c, s) => {
+        c.fillStyle = '#0f172a';
+        c.beginPath();
+        c.moveTo(0, 0); c.lineTo(s*0.56, 0); c.lineTo(0, s*0.56); c.closePath();
+        c.fill();
+        c.beginPath();
+        c.moveTo(s, s); c.lineTo(s*0.68, s); c.lineTo(s, s*0.68); c.closePath();
+        c.fill();
+        c.beginPath();
+        c.arc(s*0.72, s*0.28, s*0.09, 0, Math.PI*2);
+        c.fill();
+      }},
+      { id: 'frameNotch', cat: 'corner', label: 'กรอบมีบากมุม', draw: (c, s) => {
+        c.strokeStyle = '#0f172a';
+        c.lineWidth = s*0.11;
+        c.strokeRect(s*0.18, s*0.18, s*0.64, s*0.64);
+        c.fillStyle = c._faceBg || '#ffffff';
+        c.fillRect(s*0.58, s*0.08, s*0.34, s*0.24);
+        c.fillStyle = '#0f172a';
+        c.fillRect(s*0.28, s*0.56, s*0.18, s*0.18);
+      }},
+      { id: 'doubleChevron', cat: 'arrow', label: 'ลูกศรซ้อน >>', draw: (c, s) => {
+        c.strokeStyle = '#0f172a';
+        c.lineWidth = s*0.11;
+        c.lineCap = 'round';
+        c.lineJoin = 'round';
+        [0.18, 0.44].forEach(ox => {
+          c.beginPath();
+          c.moveTo(s*ox, s*0.24);
+          c.lineTo(s*(ox+0.26), s*0.50);
+          c.lineTo(s*ox, s*0.76);
+          c.stroke();
+        });
+      }},
+      { id: 'keyHole', cat: 'shape', label: 'พิน/รูกุญแจ', draw: (c, s) => {
+        c.fillStyle = '#0f172a';
+        c.beginPath();
+        c.arc(s*0.50, s*0.34, s*0.20, 0, Math.PI*2);
+        c.fill();
+        c.beginPath();
+        c.moveTo(s*0.40, s*0.46);
+        c.lineTo(s*0.60, s*0.46);
+        c.lineTo(s*0.66, s*0.84);
+        c.lineTo(s*0.34, s*0.84);
+        c.closePath();
+        c.fill();
+        c.fillStyle = c._faceBg || '#ffffff';
+        c.fillRect(s*0.50, s*0.60, s*0.18, s*0.09);
+      }},
+      { id: 'offsetPlus', cat: 'arrow', label: 'กากบาทเยื้อง', draw: (c, s) => {
+        c.fillStyle = '#0f172a';
+        c.fillRect(s*0.24, s*0.14, s*0.16, s*0.72);
+        c.fillRect(s*0.12, s*0.28, s*0.76, s*0.16);
+        c.beginPath();
+        c.arc(s*0.72, s*0.72, s*0.10, 0, Math.PI*2);
+        c.fill();
+      }},
+      { id: 'diagStripes3', cat: 'corner', label: 'แถบทแยง 3 เส้น', draw: (c, s) => {
+        c.strokeStyle = '#0f172a';
+        c.lineWidth = s*0.09;
+        c.beginPath();
+        c.moveTo(0, s*0.30); c.lineTo(s*0.30, 0);
+        c.moveTo(0, s*0.64); c.lineTo(s*0.64, 0);
+        c.moveTo(s*0.10, s*0.90); c.lineTo(s*0.90, s*0.10);
+        c.stroke();
+        c.fillStyle = '#0f172a';
+        c.beginPath();
+        c.arc(s*0.78, s*0.78, s*0.10, 0, Math.PI*2);
+        c.fill();
+      }},
+      { id: 'flagPole', cat: 'arrow', label: 'ธงสามเหลี่ยม', draw: (c, s) => {
+        c.fillStyle = '#0f172a';
+        c.fillRect(s*0.22, s*0.14, s*0.12, s*0.72);
+        c.beginPath();
+        c.moveTo(s*0.34, s*0.14);
+        c.lineTo(s*0.82, s*0.34);
+        c.lineTo(s*0.34, s*0.54);
+        c.closePath();
+        c.fill();
+        c.fillRect(s*0.14, s*0.78, s*0.28, s*0.10);
+      }},
+      { id: 'crescentCorner', cat: 'corner', label: 'จันทร์มุมเฉียง', draw: (c, s) => {
+        c.fillStyle = '#0f172a';
+        c.beginPath();
+        c.arc(s*0.36, s*0.38, s*0.28, 0, Math.PI*2);
+        c.fill();
+        c.fillStyle = c._faceBg || '#ffffff';
+        c.beginPath();
+        c.arc(s*0.48, s*0.30, s*0.22, 0, Math.PI*2);
+        c.fill();
+        c.fillStyle = '#0f172a';
+        c.fillRect(s*0.58, s*0.72, s*0.26, s*0.12);
+      }},
+      { id: 'letterN', cat: 'shape', label: 'ตัว N (ปราบกระจก)', draw: (c, s) => {
+        c.fillStyle = '#0f172a';
+        c.font = `800 ${s*0.66}px "Plus Jakarta Sans", sans-serif`;
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillText('N', s*0.50, s*0.53);
+        c.fillRect(s*0.24, s*0.80, s*0.52, s*0.07);
+      }},
+      { id: 'letterR', cat: 'shape', label: 'ตัว R', draw: (c, s) => {
+        c.fillStyle = '#0f172a';
+        c.font = `800 ${s*0.66}px "Plus Jakarta Sans", sans-serif`;
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillText('R', s*0.51, s*0.53);
+      }},
+      { id: 'letterZ', cat: 'shape', label: 'ตัว Z (มีจุดบนซ้าย)', draw: (c, s) => {
+        c.fillStyle = '#0f172a';
+        c.font = `800 ${s*0.62}px "Plus Jakarta Sans", sans-serif`;
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillText('Z', s*0.50, s*0.49);
+        c.beginPath();
+        c.arc(s*0.24, s*0.22, s*0.065, 0, Math.PI*2);
+        c.fill();
+      }},
+      { id: 'digit4', cat: 'shape', label: 'เลข 4', draw: (c, s) => {
+        c.fillStyle = '#0f172a';
+        c.font = `800 ${s*0.68}px "Plus Jakarta Sans", sans-serif`;
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillText('4', s*0.50, s*0.53);
+      }},
+      { id: 'digit5', cat: 'shape', label: 'เลข 5', draw: (c, s) => {
+        c.fillStyle = '#0f172a';
+        c.font = `800 ${s*0.68}px "Plus Jakarta Sans", sans-serif`;
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.fillText('5', s*0.50, s*0.53);
+      }},
+      { id: 'clockHand', cat: 'arrow', label: 'เข็มนาฬิกา 2:00', draw: (c, s) => {
+        c.strokeStyle = '#0f172a';
+        c.lineWidth = s*0.08;
+        c.beginPath();
+        c.arc(s*0.5, s*0.5, s*0.34, 0, Math.PI*2);
+        c.stroke();
+        c.lineCap = 'round';
+        c.beginPath();
+        c.moveTo(s*0.5, s*0.5); c.lineTo(s*0.5, s*0.22);
+        c.moveTo(s*0.5, s*0.5); c.lineTo(s*0.72, s*0.42);
+        c.stroke();
+        c.fillStyle = '#0f172a';
+        c.beginPath();
+        c.arc(s*0.5, s*0.5, s*0.07, 0, Math.PI*2);
+        c.fill();
+      }},
+      { id: 'hollowArrow', cat: 'arrow', label: 'ลูกศรโปร่ง', draw: (c, s) => {
+        c.strokeStyle = '#0f172a';
+        c.lineWidth = s*0.08;
+        c.lineJoin = 'round';
+        c.beginPath();
+        c.moveTo(s*0.5, s*0.14);
+        c.lineTo(s*0.80, s*0.48);
+        c.lineTo(s*0.62, s*0.48);
+        c.lineTo(s*0.62, s*0.84);
+        c.lineTo(s*0.38, s*0.84);
+        c.lineTo(s*0.38, s*0.48);
+        c.lineTo(s*0.20, s*0.48);
+        c.closePath();
+        c.stroke();
+        c.fillStyle = '#0f172a';
+        c.beginPath();
+        c.arc(s*0.50, s*0.36, s*0.06, 0, Math.PI*2);
+        c.fill();
+      }},
+      { id: 'dotMatrix', cat: 'corner', label: 'จุด 4 ตัว L', draw: (c, s) => {
+        c.fillStyle = '#0f172a';
+        [[0.26,0.24],[0.26,0.50],[0.26,0.76],[0.54,0.76]].forEach(([x,y]) => {
+          c.beginPath();
+          c.arc(s*x, s*y, s*0.095, 0, Math.PI*2);
+          c.fill();
+        });
+        c.fillRect(s*0.66, s*0.18, s*0.16, s*0.16);
+      }},
+      { id: 'blank', cat: 'shape', label: 'ช่องว่าง', draw: () => {} }
+    ];
+
+    const SYMBOL_MAP = Object.fromEntries(SYMBOLS.map(s => [s.id, s]));
+
+    // Exclude every symbol with bilateral reflection or 180° rotational symmetry
+    // so random hard questions never generate duplicate-looking distractors (33 strictly chiral symbols)
+    const SYMMETRIC_EXCLUDED_IDS = new Set([
+      'blank', 'dotRing',
+      'arrowUp', 'tBar', 'halfCircle', 'doubleBar', 'bowtie', 'hollowArrow',
+      'chevron', 'doubleChevron',
+      'zBlock'
+    ]);
+    const ASYM_SYMBOL_IDS = SYMBOLS.filter(s => !SYMMETRIC_EXCLUDED_IDS.has(s.id)).map(s => s.id);
+
+    // =========================================================================
+    // 3. QUESTION BANK (20 CURATED TGAT2-STYLE QUESTIONS)
+    // =========================================================================
+    const QUESTIONS = [
+      {
+        id: 1,
+        title: 'ข้อ 1 · แผ่นคลี่รูปกางเขน 1-4-1',
+        source: 'แนวพื้นฐาน TGAT2 · แบบกางเขน (Cross)',
+        difficulty: 'ง่าย',
+        diffClass: 'bg-emerald-100 text-emerald-800',
+        prompt: 'เมื่อพับแผ่นคลี่รูปกางเขนตามเส้นประ โดยให้ลายอยู่ด้านนอก ข้อใดคือลูกบาศก์ที่พับได้จริง?',
+        cells: [[0,1],[1,0],[1,1],[1,2],[1,3],[2,1]],
+        rootIdx: 2,
+        faces: [
+          { symbol: 'arrowUp',   rot: 0, bg: '#eef2ff', label: 'บน' },
+          { symbol: 'dotRing',   rot: 0, bg: '#ffffff', label: 'ซ้าย' },
+          { symbol: 'letterK',   rot: 0, bg: '#ffffff', label: 'หน้า' },
+          { symbol: 'triRight',  rot: 0, bg: '#fff7ed', label: 'ขวา' },
+          { symbol: 'doubleBar', rot: 0, bg: '#ffffff', label: 'หลัง' },
+          { symbol: 'lCorner',   rot: 0, bg: '#f1f5f9', label: 'ล่าง' }
+        ],
+        targetView: { top: 0, left: 2, right: 3 },
+        trapPlan: ['rotTop180', 'oppositeBottom', 'mirrorLR'],
+        summary: 'ในแผ่นคลี่รูปกางเขน ช่องแถวกลางคือ ซ้าย–หน้า–ขวา–หลัง และช่องบน–ล่างอยู่ตรงข้ามกันพอดี มุมมองนี้เห็น บน (ลูกศรขึ้น) · หน้า (K) · ขวา (สามเหลี่ยมมีจุด) โดยไม่มีการหมุนทิศเลย!'
+      },
+      {
+        id: 2,
+        title: 'ข้อ 2 · แผ่นคลี่ 1-4-1 เลื่อนช่องบน',
+        source: 'แนวข้อสอบ TGAT2 · ปีกบนเลื่อนขวา',
+        difficulty: 'ง่าย-กลาง',
+        diffClass: 'bg-sky-100 text-sky-800',
+        prompt: 'แผ่นคลี่นี้เลื่อนหน้า “บน” ไปอยู่เหนือช่อง “ขวา” พับตามรอยประแล้วจะตรงกับกล่องในข้อใด?',
+        cells: [[0,2],[1,0],[1,1],[1,2],[1,3],[2,1]],
+        rootIdx: 2,
+        faces: [
+          { symbol: 'arrowUp',   rot: 0, bg: '#fef3c7', label: 'บน' },
+          { symbol: 'threeDots', rot: 0, bg: '#ffffff', label: 'ซ้าย' },
+          { symbol: 'letterF',   rot: 0, bg: '#eef2ff', label: 'หน้า' },
+          { symbol: 'chevron',   rot: 0, bg: '#ffffff', label: 'ขวา' },
+          { symbol: 'dotRing',   rot: 0, bg: '#ffffff', label: 'หลัง' },
+          { symbol: 'tBar',      rot: 0, bg: '#f1f5f9', label: 'ล่าง' }
+        ],
+        targetView: { top: 0, left: 2, right: 3 },
+        trapPlan: ['rotTop90', 'oppositeBottom', 'mirrorLR'],
+        summary: 'เพราะหน้า “บน” เลื่อนไปติดกับขอบหน้า “ขวา” แทนหน้า “หน้า” เมื่อพับลงมาชนกับหน้า “หน้า” จึงบังคับให้ลูกศรชี้ขึ้นหมุนตามรอยพับ 90° ส่วนหน้า F กับ > คงทิศเดิม'
+      },
+      {
+        id: 3,
+        title: 'ข้อ 3 · แผ่นคลี่รูปตัว S',
+        source: 'แนวข้อสอบจริง TGAT2 · ตัว S (S-Wing)',
+        difficulty: 'ปานกลาง',
+        diffClass: 'bg-amber-100 text-amber-800',
+        prompt: 'แผ่นคลี่รูปตัว S มียื่นบนที่ริมซ้าย และยื่นล่างที่ริมขวา เมื่อพับเป็นกล่องจะได้ภาพใด?',
+        cells: [[0,0],[1,0],[1,1],[1,2],[1,3],[2,3]],
+        rootIdx: 2,
+        faces: [
+          { symbol: 'arrowUp',   rot: 90, bg: '#ecfdf5', label: 'บน' },
+          { symbol: 'diagSplit', rot: 0,  bg: '#ffffff', label: 'ซ้าย' },
+          { symbol: 'crescent',  rot: 0,  bg: '#ffffff', label: 'หน้า' },
+          { symbol: 'chevron',   rot: 0,  bg: '#eef2ff', label: 'ขวา' },
+          { symbol: 'lCorner',   rot: 0,  bg: '#ffffff', label: 'หลัง' },
+          { symbol: 'threeDots', rot: 0,  bg: '#f1f5f9', label: 'ล่าง' }
+        ],
+        targetView: { top: 0, left: 2, right: 3 },
+        trapPlan: ['mirrorLR', 'oppositeLeft', 'rotTop90'],
+        summary: 'ยึดแถวกลาง (ซ้าย–หน้า–ขวา–หลัง) เป็นหลัก หน้าบนยื่นเหนือช่องซ้ายสุดจึงต้องพับหมุน 90° เพื่อมาครอบด้านบนของหน้า “หน้า” ส่วนจันทร์เสี้ยวและ > อยู่แถวกลางจึงไม่หมุน'
+      },
+      {
+        id: 4,
+        title: 'ข้อ 4 · ลายเรขาคณิตทแยงมุม (MyTCAS)',
+        source: 'แนว MyTCAS Blueprint · แผ่นคลี่ 2-3-1 A',
+        difficulty: 'ปานกลาง',
+        diffClass: 'bg-amber-100 text-amber-800',
+        prompt: 'พิจารณาทั้งลายสามเหลี่ยมทแยงมุมและตำแหน่งจุดมุม ข้อใดคือลูกบาศก์ที่พับได้ถูกต้อง?',
+        cells: [[0,0],[0,1],[1,1],[1,2],[1,3],[2,1]],
+        rootIdx: 2,
+        faces: [
+          { symbol: 'cornerDot',    rot: 0,  bg: '#ffffff', label: '1' },
+          { symbol: 'diagSplit',    rot: 0,  bg: '#eef2ff', label: '2' },
+          { symbol: 'stripeCorner', rot: 0,  bg: '#ffffff', label: '3' },
+          { symbol: 'threeDots',    rot: 90, bg: '#fff7ed', label: '4' },
+          { symbol: 'halfCircle',   rot: 0,  bg: '#ffffff', label: '5' },
+          { symbol: 'plusCorner',   rot: 0,  bg: '#f1f5f9', label: '6' }
+        ],
+        targetView: { top: 1, left: 2, right: 3 },
+        trapPlan: ['rotLeft180', 'mirrorLR', 'oppositeBottom'],
+        summary: 'หน้าบน (ทแยงครึ่งดำ) ขอบฐานสีขาวติดกับมุมดำของหน้า 3 ส่วนด้านขวาคือสามจุดมุมที่เว้นมุมด้านล่างขวาไว้'
+      },
+      {
+        id: 5,
+        title: 'ข้อ 5 · แผ่นคลี่รูปตัว T',
+        source: 'แนวข้อสอบ TGAT2 · ตัว T แนวตั้ง',
+        difficulty: 'ปานกลาง',
+        diffClass: 'bg-amber-100 text-amber-800',
+        prompt: 'พับแผ่นคลี่รูปตัว T ตามรอยเส้นประ ข้อใดแสดงความสัมพันธ์และทิศทางของสัญลักษณ์ได้ถูกต้อง?',
+        cells: [[0,1],[1,1],[2,1],[3,1],[1,0],[1,2]],
+        rootIdx: 1,
+        faces: [
+          { symbol: 'tBar',       rot: 0,  bg: '#eef2ff', label: 'บน' },
+          { symbol: 'letterP',    rot: 0,  bg: '#ffffff', label: 'หน้า' },
+          { symbol: 'halfCircle', rot: 0,  bg: '#ffffff', label: 'ล่าง' },
+          { symbol: 'bowtie',     rot: 0,  bg: '#f1f5f9', label: 'หลัง' },
+          { symbol: 'digit7',     rot: 0,  bg: '#fff7ed', label: 'ซ้าย' },
+          { symbol: 'arrowUp',    rot: 90, bg: '#ecfdf5', label: 'ขวา' }
+        ],
+        targetView: { top: 0, left: 1, right: 5 },
+        trapPlan: ['rotRight90', 'oppositeLeft', 'mirrorLR'],
+        summary: 'ตัว T วางแกนกลางเป็นแนวตั้ง (บน–หน้า–ล่าง–หลัง) หน้าซ้าย (7) อยู่ตรงข้ามขวา (ลูกศร) จึงไม่มีทางเห็นพร้อมกัน!'
+      },
+      {
+        id: 6,
+        title: 'ข้อ 6 · แผ่นคลี่ซิกแซก 3-3',
+        source: 'แนวข้อสอบจริง TGAT2 · ซิกแซก 3-3',
+        difficulty: 'ยาก',
+        diffClass: 'bg-rose-100 text-rose-800',
+        prompt: 'แผ่นคลี่แบบซิกแซก 3-3 เยื้องแถวนี้ เมื่อพับเป็นกล่อง 3 มิติแล้วจะได้รูปในข้อใด?',
+        cells: [[0,0],[0,1],[0,2],[1,2],[1,3],[1,4]],
+        rootIdx: 2,
+        faces: [
+          { symbol: 'dotRing',  rot: 0, bg: '#f1f5f9', label: 'หลัง' },
+          { symbol: 'crescent', rot: 0, bg: '#ffffff', label: 'ซ้าย' },
+          { symbol: 'letterP',  rot: 0, bg: '#eef2ff', label: 'หน้า' },
+          { symbol: 'lCorner',  rot: 0, bg: '#ffffff', label: 'ล่าง' },
+          { symbol: 'digit7',   rot: 0, bg: '#fff7ed', label: 'ขวา' },
+          { symbol: 'triRight', rot: 0, bg: '#ecfdf5', label: 'บน' }
+        ],
+        targetView: { top: 5, left: 2, right: 4 },
+        trapPlan: ['oppositeBack', 'mirrorLR', 'rotLeft180'],
+        summary: 'คู่ตรงข้ามของซิกแซก 3-3: หลัง(0)–หน้า(2), ซ้าย(1)–ขวา(4), ล่าง(3)–บน(5) เมื่อพับขึ้น หน้าขวา (7) และหน้าบน (สามเหลี่ยมมีจุด) จะหมุนตามรอยพับอย่างชัดเจน!'
+      },
+      {
+        id: 7,
+        title: 'ข้อ 7 · แผ่นคลี่ขั้นบันได 2-2-2',
+        source: 'แนวข้อสอบจริง TGAT2 · ขั้นบันได 2-2-2',
+        difficulty: 'ยาก',
+        diffClass: 'bg-rose-100 text-rose-800',
+        prompt: 'ข้อใดคือกล่องที่พับได้จากแผ่นคลี่แบบ “ขั้นบันได 2-2-2” นี้? (ระวังคู่หน้าตรงข้าม!)',
+        cells: [[0,0],[0,1],[1,1],[1,2],[2,2],[2,3]],
+        rootIdx: 2,
+        faces: [
+          { symbol: 'arrowUp',    rot: 0, bg: '#fef3c7', label: '1' },
+          { symbol: 'halfCircle', rot: 0, bg: '#eef2ff', label: '2' },
+          { symbol: 'letterK',    rot: 0, bg: '#ffffff', label: '3' },
+          { symbol: 'chevron',    rot: 0, bg: '#ecfdf5', label: '4' },
+          { symbol: 'doubleBar',  rot: 0, bg: '#ffffff', label: '5' },
+          { symbol: 'plusCorner', rot: 0, bg: '#f1f5f9', label: '6' }
+        ],
+        targetView: { top: 1, left: 2, right: 3 },
+        trapPlan: ['oppositePairStair', 'mirrorLR', 'rotRight90'],
+        summary: 'ขั้นบันได 2-2-2 จำกฎตัว Z: ช่อง (1–4), (2–5), (3–6) คือคู่ตรงข้ามเสมอ! ดังนั้น 1 กับ 4 ไม่มีทางเจอกันบนกล่องเด็ดขาด'
+      },
+      {
+        id: 8,
+        title: 'ข้อ 8 · 2-3-1 ชนมุมทแยง',
+        source: 'ข้อสอบปราบเซียน TGAT2 · 2-3-1 แบบ C',
+        difficulty: 'ยากมาก',
+        diffClass: 'bg-purple-100 text-purple-800',
+        prompt: 'ตรวจสอบทิศของลายมุมและหูกระต่าย ข้อใดคือลูกบาศก์ที่พับได้จริง?',
+        cells: [[0,0],[0,1],[1,1],[1,2],[1,3],[2,3]],
+        rootIdx: 2,
+        faces: [
+          { symbol: 'triRight',     rot: 90,  bg: '#fff7ed', label: '1' },
+          { symbol: 'cornerDot',    rot: 0,   bg: '#eef2ff', label: '2' },
+          { symbol: 'stripeCorner', rot: 90,  bg: '#ffffff', label: '3' },
+          { symbol: 'bowtie',       rot: 0,   bg: '#ecfdf5', label: '4' },
+          { symbol: 'letterF',      rot: 0,   bg: '#f1f5f9', label: '5' },
+          { symbol: 'diagSplit',    rot: 180, bg: '#fef3c7', label: '6' }
+        ],
+        targetView: { top: 1, left: 2, right: 3 },
+        trapPlan: ['rotTop180', 'mirrorLR', 'rotRight90'],
+        summary: 'ยึดมุม L กลาง (2–3–4) เป็นแกน แล้วเทียบจุดมุมของหน้า 2 กับขอบดำหนาของหน้า 3 และจุดด้านบนของหูกระต่ายในหน้า 4!'
+      },
+      {
+        id: 9,
+        title: 'ข้อ 9 · ศึกตัวอักษรปราบกระจก (R-N-Z-4)',
+        source: 'ชุดตะลุยโจทย์ · แผ่นคลี่ 1-4-1 ปีกฝั่งเดียวกัน',
+        difficulty: 'ปานกลาง',
+        diffClass: 'bg-amber-100 text-amber-800',
+        prompt: 'ตัวอักษรและตัวเลขเหล่านี้มีกับดัก “สะท้อนกระจก” ซ่อนอยู่! ข้อใดพับได้ถูกต้องจริง?',
+        cells: [[0,0],[1,0],[1,1],[1,2],[1,3],[2,0]],
+        rootIdx: 2,
+        faces: [
+          { symbol: 'letterR', rot: 0,   bg: '#eef2ff', label: '1' },
+          { symbol: 'letterN', rot: 0,   bg: '#ffffff', label: '2' },
+          { symbol: 'digit4',  rot: 0,   bg: '#fef9c3', label: '3' },
+          { symbol: 'letterZ', rot: 90,  bg: '#ecfdf5', label: '4' },
+          { symbol: 'digit5',  rot: 0,   bg: '#f1f5f9', label: '5' },
+          { symbol: 'digit7',  rot: 180, bg: '#fff7ed', label: '6' }
+        ],
+        targetView: { top: 0, left: 2, right: 3 },
+        trapPlan: ['flipFaceLeft', 'flipFaceTop', 'mirrorLR'],
+        summary: 'ข้อนี้โหดตรงที่ตัวอักษรมีทั้งการกลับด้านกระจกเงา (4 และ R กลับซ้าย-ขวา) และการสลับข้าง! ลองสังเกตปลายเปิดของเลข 4 และหางของตัว R ให้ดี'
+      },
+      {
+        id: 10,
+        title: 'ข้อ 10 · เข็มนาฬิกา & กังหัน 3 แฉก',
+        source: 'ชุดตะลุยโจทย์ · 1-4-1 ปีกเยื้องซ้าย',
+        difficulty: 'ยาก',
+        diffClass: 'bg-rose-100 text-rose-800',
+        prompt: 'จับตาทิศเข็มนาฬิกาและแฉกกังหันเมื่อหมุนพับขึ้น! ข้อใดคือกล่องที่ถูกต้อง?',
+        cells: [[0,0],[1,0],[1,1],[1,2],[1,3],[2,1]],
+        rootIdx: 2,
+        faces: [
+          { symbol: 'clockHand', rot: 0,   bg: '#eef2ff', label: '1' },
+          { symbol: 'flagPole',  rot: 0,   bg: '#ffffff', label: '2' },
+          { symbol: 'pinwheel',  rot: 0,   bg: '#ffffff', label: '3' },
+          { symbol: 'hookArrow', rot: 90,  bg: '#fff7ed', label: '4' },
+          { symbol: 'keyHole',   rot: 0,   bg: '#f1f5f9', label: '5' },
+          { symbol: 'zBlock',    rot: 180, bg: '#ecfdf5', label: '6' }
+        ],
+        targetView: { top: 0, left: 2, right: 3 },
+        trapPlan: ['flipFaceTop', 'rotRight180', 'rotLeft90'],
+        summary: 'เข็มนาฬิกาอยู่ปีกซ้ายบน พับลงมาชนหน้า 3 จึงหมุนตามรอยพับ! ส่วนกังหัน 3 แฉกถ้ากลับกระจกหรือหมุนผิดทิศแฉกจะโค้งสวนทางทันที'
+      },
+      {
+        id: 11,
+        title: 'ข้อ 11 · หมากรุก + เสี้ยววงกลม (ตัว T เยื้อง)',
+        source: 'ชุดตะลุยโจทย์ · 1-4-1 รูปตัว T เยื้อง',
+        difficulty: 'ยาก',
+        diffClass: 'bg-rose-100 text-rose-800',
+        prompt: 'ตารางหมากรุกมีจุดดำและเสี้ยววงกลมมีรูขาว — เมื่อพับตามรอยเส้นประจะได้ข้อใด?',
+        cells: [[0,0],[1,0],[1,1],[1,2],[1,3],[2,2]],
+        rootIdx: 2,
+        faces: [
+          { symbol: 'checkerDot',    rot: 0,   bg: '#ffffff', label: '1' },
+          { symbol: 'splitHalfDot',  rot: 90,  bg: '#eef2ff', label: '2' },
+          { symbol: 'quarterCorner', rot: 0,   bg: '#ffffff', label: '3' },
+          { symbol: 'diagStripes3',  rot: 0,   bg: '#f1f5f9', label: '4' },
+          { symbol: 'frameNotch',    rot: 180, bg: '#fff7ed', label: '5' },
+          { symbol: 'stairStep',     rot: 0,   bg: '#ecfdf5', label: '6' }
+        ],
+        targetView: { top: 0, left: 2, right: 3 },
+        trapPlan: ['rotTop90', 'flipFaceRight', 'oppositeBottom'],
+        summary: 'ต้องเช็ก 2 จุดพร้อมกัน: มุมเสี้ยวสีดำของหน้า 3 ต้องติดขอบไหน และช่องว่างของตารางหมากรุกที่หน้า 1 มีจุดดำมุมใด!'
+      },
+      {
+        id: 12,
+        title: 'ข้อ 12 · ลูกศรทแยง & แถบ 3 เส้น (2-3-1 B)',
+        source: 'ชุดตะลุยโจทย์ · แผ่นคลี่ 2-3-1 แบบ B',
+        difficulty: 'ยาก',
+        diffClass: 'bg-rose-100 text-rose-800',
+        prompt: 'แผ่นคลี่ 2-3-1 แบบเยื้องกลาง พับเสร็จแล้วจะได้มุมมองสามด้านตรงกับข้อใด?',
+        cells: [[0,0],[0,1],[1,1],[1,2],[1,3],[2,2]],
+        rootIdx: 2,
+        faces: [
+          { symbol: 'hollowArrow',  rot: 90,  bg: '#fff7ed', label: '1' },
+          { symbol: 'diagArrow',    rot: 0,   bg: '#eef2ff', label: '2' },
+          { symbol: 'diagStripes3', rot: 90,  bg: '#ffffff', label: '3' },
+          { symbol: 'offsetPlus',   rot: 0,   bg: '#ecfdf5', label: '4' },
+          { symbol: 'dotMatrix',    rot: 0,   bg: '#f1f5f9', label: '5' },
+          { symbol: 'triCorner2',   rot: 180, bg: '#fef9c3', label: '6' }
+        ],
+        targetView: { top: 1, left: 2, right: 3 },
+        trapPlan: ['rotTop180', 'flipFaceRight', 'mirrorLR'],
+        summary: 'เช็กตำแหน่งจุดมุมเดี่ยวๆ ในหน้า 2 (คู่ลูกศรทแยง) และหน้า 3 (คู่แถบทแยง 3 เส้น) ว่าพุ่งเข้าหาหรือหนีจากขอบกลาง!'
+      },
+      {
+        id: 13,
+        title: 'ข้อ 13 · ซิกแซก 3-3 มุมซ่อน (ธง-จันทร์-จุด L)',
+        source: 'ชุดยากมาก · แผ่นคลี่ซิกแซก 3-3',
+        difficulty: 'ยากมาก',
+        diffClass: 'bg-purple-100 text-purple-800',
+        prompt: 'ข้อนี้ใช้ลายคล้ายกันทั้งกล่อง! สังเกตทิศธง จันทร์มุมเฉียง และลายจุดรูปตัว L ให้ละเอียด',
+        cells: [[0,0],[0,1],[0,2],[1,2],[1,3],[1,4]],
+        rootIdx: 2,
+        faces: [
+          { symbol: 'frameNotch',     rot: 0,   bg: '#f1f5f9', label: '1' },
+          { symbol: 'doubleChevron',  rot: 90,  bg: '#ffffff', label: '2' },
+          { symbol: 'flagPole',       rot: 0,   bg: '#eef2ff', label: '3' },
+          { symbol: 'hookArrow',      rot: 0,   bg: '#fff7ed', label: '4' },
+          { symbol: 'crescentCorner', rot: 270, bg: '#ecfdf5', label: '5' },
+          { symbol: 'dotMatrix',      rot: 90,  bg: '#fef9c3', label: '6' }
+        ],
+        targetView: { top: 5, left: 2, right: 4 },
+        trapPlan: ['oppositeLeft', 'rotLeft180', 'flipFaceTop'],
+        summary: 'ซิกแซก 3-3 มุมมองนี้เห็นหน้า 3–5–6 (ธง–จันทร์มุมเฉียง–จุดตัว L) โดยหน้า 2 กับ 5 อยู่ตรงข้ามกันจึงไม่มีทางเห็นพร้อมกัน และระวังลายจุดรูปตัว L บนหน้า 6 ที่อาจถูกพลิกกระจก!'
+      },
+      {
+        id: 14,
+        title: 'ข้อ 14 · ขั้นบันไดกระจก (4-5-7-R-N-Z)',
+        source: 'ชุดยากมาก · ขั้นบันได 2-2-2',
+        difficulty: 'ยากมาก',
+        diffClass: 'bg-purple-100 text-purple-800',
+        prompt: 'แผ่นคลี่ขั้นบันไดชุดตัวอักษรปราบเซียน! ทุกช้อยส์หลอกด้วยกระจกและการหมุนทั้งสิ้น',
+        cells: [[0,0],[0,1],[1,1],[1,2],[2,2],[2,3]],
+        rootIdx: 2,
+        faces: [
+          { symbol: 'digit4',  rot: 90,  bg: '#fef9c3', label: '4' },
+          { symbol: 'digit5',  rot: 0,   bg: '#eef2ff', label: '5' },
+          { symbol: 'digit7',  rot: 270, bg: '#ffffff', label: '7' },
+          { symbol: 'letterR', rot: 0,   bg: '#ecfdf5', label: 'R' },
+          { symbol: 'letterN', rot: 90,  bg: '#fff7ed', label: 'N' },
+          { symbol: 'letterZ', rot: 180, bg: '#f1f5f9', label: 'Z' }
+        ],
+        targetView: { top: 1, left: 2, right: 3 },
+        trapPlan: ['flipFaceLeft', 'flipFaceRight', 'rotTop270'],
+        summary: 'สังเกตหัว-ฐานของตัว 7 (270°), เลข 5 (0°) และ R (0°)! การเช็กว่าตัวเลขไหนเป็น “ภาพกระจก” จะตัดตัวหลอกได้ทันที 2 ข้อ'
+      },
+      {
+        id: 15,
+        title: 'ข้อ 15 · 2-3-1 C กับดักหมุนซ้อน',
+        source: 'ชุดยากมาก · แผ่นคลี่ 2-3-1 แบบ C',
+        difficulty: 'ยากมาก',
+        diffClass: 'bg-purple-100 text-purple-800',
+        prompt: 'เน้นความเป๊ะของลายขาว–ดำ! เช็กว่าส่วนสีดำของทุกหน้าสัมผัสขอบกันตรงตามภาพหรือไม่',
+        cells: [[0,0],[0,1],[1,1],[1,2],[1,3],[2,3]],
+        rootIdx: 2,
+        faces: [
+          { symbol: 'splitHalfDot',  rot: 0,   bg: '#ffffff', label: '1' },
+          { symbol: 'stairStep',     rot: 90,  bg: '#e0f2fe', label: '2' },
+          { symbol: 'checkerDot',    rot: 180, bg: '#ffffff', label: '3' },
+          { symbol: 'quarterCorner', rot: 270, bg: '#f1f5f9', label: '4' },
+          { symbol: 'triCorner2',    rot: 0,   bg: '#fff7ed', label: '5' },
+          { symbol: 'diagSplit',     rot: 90,  bg: '#ecfdf5', label: '6' }
+        ],
+        targetView: { top: 1, left: 2, right: 3 },
+        trapPlan: ['rotLeft90', 'rotTop180', 'mirrorLR'],
+        summary: 'ใช้เทคนิค “ปักหมุดมุมกลาง” ที่เชื่อมหน้า 2–3–4: ฝั่งดำของขั้นบันได (หน้า 2) จุดดำของหมากรุก (หน้า 3) และมุมโค้งสีดำ (หน้า 4) ต้องชนกันตามตำแหน่งเป๊ะ!'
+      },
+      {
+        id: 16,
+        title: 'ข้อ 16 · กับดักกระจกเดี่ยวซ้อน',
+        source: 'ชุดยากมาก · 1-4-1 เลื่อนปีกบน',
+        difficulty: 'ยากมาก',
+        diffClass: 'bg-purple-100 text-purple-800',
+        prompt: 'ทั้ง 4 ตัวเลือกเห็น 3 หน้าชุดเดียวกันเป๊ะ! ต่างกันเพียง “กระจกเงา” และการหมุนเพียงนิดเดียว',
+        cells: [[0,2],[1,0],[1,1],[1,2],[1,3],[2,1]],
+        rootIdx: 2,
+        faces: [
+          { symbol: 'pinwheel',    rot: 0,   bg: '#eef2ff', label: 'บน' },
+          { symbol: 'hollowArrow', rot: 90,  bg: '#ffffff', label: 'ซ้าย' },
+          { symbol: 'keyHole',     rot: 0,   bg: '#ffffff', label: 'หน้า' },
+          { symbol: 'clockHand',   rot: 0,   bg: '#fef9c3', label: 'ขวา' },
+          { symbol: 'flagPole',    rot: 180, bg: '#f1f5f9', label: 'หลัง' },
+          { symbol: 'offsetPlus',  rot: 0,   bg: '#ecfdf5', label: 'ล่าง' }
+        ],
+        targetView: { top: 0, left: 2, right: 3 },
+        trapPlan: ['flipFaceTop', 'flipFaceLeft', 'flipFaceRight'],
+        summary: 'โจทย์ระดับยากสุดๆ ที่หลอกด้วยกฎหน้าตรงข้ามไม่ได้! ต้องสังเกตรอยบากเล็กๆ บนรูกุญแจ (หน้า), ทิศเข็มนาฬิกา (ขวา), และทิศหมุนของกังหัน (บน)'
+      },
+      {
+        id: 17,
+        title: 'ข้อ 17 · โหมดหลอก! หน้าลายคล้ายกันทั้ง 6 ด้าน',
+        source: 'ชุดโหดสุดๆ · กางเขน 1-4-1 (Clones)',
+        difficulty: 'โหดสุดๆ',
+        diffClass: 'bg-fuchsia-100 text-fuchsia-800',
+        prompt: 'ลายลูกศรและขีดทั้งหมดหน้าตาคล้ายกันมาก! ตั้งสติดีๆ แล้วเลือกกล่องที่พับได้จริงเพียงข้อเดียว',
+        cells: [[0,1],[1,0],[1,1],[1,2],[1,3],[2,1]],
+        rootIdx: 2,
+        faces: [
+          { symbol: 'arrowUp',       rot: 90,  bg: '#ffffff', label: '1' },
+          { symbol: 'hollowArrow',   rot: 180, bg: '#eef2ff', label: '2' },
+          { symbol: 'diagArrow',     rot: 0,   bg: '#ffffff', label: '3' },
+          { symbol: 'hookArrow',     rot: 270, bg: '#ffffff', label: '4' },
+          { symbol: 'doubleChevron', rot: 0,   bg: '#f1f5f9', label: '5' },
+          { symbol: 'chevron',       rot: 90,  bg: '#fff7ed', label: '6' }
+        ],
+        targetView: { top: 0, left: 2, right: 3 },
+        trapPlan: ['rotRight90', 'flipFaceRight', 'oppositeBottom'],
+        summary: 'สีพื้นขาวเหมือนกันหมดเพื่อตัดตัวช่วยทางสี! จุดชี้ขาดคือจุดดำข้างลูกศรทแยง (หน้า 3) และหัวลูกศรหักศอก (หน้า 4) ที่ต้องชี้ไปทิศตามแผนพับจริง'
+      },
+      {
+        id: 18,
+        title: 'ข้อ 18 · จุด–กรอบ–บันได (ตัว S ขั้นสูง)',
+        source: 'ชุดโหดสุดๆ · แผ่นคลี่รูปตัว S',
+        difficulty: 'โหดสุดๆ',
+        diffClass: 'bg-fuchsia-100 text-fuchsia-800',
+        prompt: 'สังเกตตำแหน่งจุดเดี่ยวๆ และรอยบากของกรอบสี่เหลี่ยม! กล่องข้อใดพับได้ถูกต้อง?',
+        cells: [[0,0],[1,0],[1,1],[1,2],[1,3],[2,3]],
+        rootIdx: 2,
+        faces: [
+          { symbol: 'dotMatrix',  rot: 0,   bg: '#ffffff', label: '1' },
+          { symbol: 'threeDots',  rot: 180, bg: '#e2e8f0', label: '2' },
+          { symbol: 'frameNotch', rot: 90,  bg: '#ffffff', label: '3' },
+          { symbol: 'stairStep',  rot: 270, bg: '#ffffff', label: '4' },
+          { symbol: 'checkerDot', rot: 0,   bg: '#eef2ff', label: '5' },
+          { symbol: 'plusCorner', rot: 180, bg: '#f1f5f9', label: '6' }
+        ],
+        targetView: { top: 0, left: 2, right: 3 },
+        trapPlan: ['rotTop270', 'flipFaceLeft', 'mirrorLR'],
+        summary: 'ตัว S พับปีกบน (หน้า 1) ข้ามมา 2 ช่อง! สังเกตมุมที่มีจุดเดี่ยว 4 จุดเป็นตัว L และตำแหน่งรอยบากของหน้า 3 เทียบกับขั้นบันไดหน้า 4'
+      },
+      {
+        id: 19,
+        title: 'ข้อ 19 · ซิกแซก 3-3 ลายทแยงขาว–ดำล้วน',
+        source: 'ชุดโหดสุดๆ · ซิกแซก 3-3 (ขาว-ดำ)',
+        difficulty: 'โหดสุดๆ',
+        diffClass: 'bg-fuchsia-100 text-fuchsia-800',
+        prompt: 'ข้อสอบแนวทแยงขาว–ดำที่นักเรียนพลาดเยอะที่สุด! ลองจินตนาการการหมุนแล้วกดพับเช็กดู',
+        cells: [[0,0],[0,1],[0,2],[1,2],[1,3],[1,4]],
+        rootIdx: 2,
+        faces: [
+          { symbol: 'diagSplit',     rot: 0,   bg: '#ffffff', label: '1' },
+          { symbol: 'diagStripes3',  rot: 180, bg: '#ffffff', label: '2' },
+          { symbol: 'triCorner2',    rot: 90,  bg: '#ffffff', label: '3' },
+          { symbol: 'cornerDot',     rot: 0,   bg: '#ffffff', label: '4' },
+          { symbol: 'splitHalfDot',  rot: 270, bg: '#ffffff', label: '5' },
+          { symbol: 'quarterCorner', rot: 90,  bg: '#ffffff', label: '6' }
+        ],
+        targetView: { top: 5, left: 2, right: 4 },
+        trapPlan: ['rotTop180', 'rotRight180', 'flipFaceTop'],
+        summary: 'สีพื้นขาวล้วน + ซิกแซก 3-3 คือด่านทดสอบมิติสัมพันธ์ขั้นสุด! ปักหมุดที่จุดมุมวงกลมดำของหน้า 3 กับเสี้ยววงกลมสีดำของหน้า 6 แล้วหมุนเทียบทีละขอบ'
+      },
+      {
+        id: 20,
+        title: 'ข้อ 20 · บอสใหญ่! ขั้นบันได 2-2-2 ระดับโหด',
+        source: 'ชุดโหดสุดๆ · ขั้นบันได 2-2-2 (Final Boss)',
+        difficulty: 'โหดสุดๆ',
+        diffClass: 'bg-fuchsia-100 text-fuchsia-800',
+        prompt: 'ด่านสุดท้าย! ขั้นบันได 2-2-2 ที่ผสมทั้งมุมดำ ตัว Z และลูกศรทแยง ข้อใดเท่านั้นที่พับได้จริง?',
+        cells: [[0,0],[0,1],[1,1],[1,2],[2,2],[2,3]],
+        rootIdx: 2,
+        faces: [
+          { symbol: 'zBlock',         rot: 90,  bg: '#ffffff', label: '1' },
+          { symbol: 'crescentCorner', rot: 0,   bg: '#ffffff', label: '2' },
+          { symbol: 'diagArrow',      rot: 270, bg: '#ffffff', label: '3' },
+          { symbol: 'stripeCorner',   rot: 180, bg: '#ffffff', label: '4' },
+          { symbol: 'clockHand',      rot: 90,  bg: '#ffffff', label: '5' },
+          { symbol: 'pinwheel',       rot: 0,   bg: '#ffffff', label: '6' }
+        ],
+        targetView: { top: 1, left: 2, right: 3 },
+        trapPlan: ['flipFaceRight', 'rotTop90', 'flipFaceLeft'],
+        summary: 'ยินดีด้วยที่ทำมาถึงข้อ 20! ทั้ง 4 ตัวเลือกมีหน้าถูกต้องครบหมด (ไม่มีหน้าตรงข้ามให้ตัดง่ายๆ) ต้องไล่มุมดำของหน้า 4, ปลายลูกศรทแยงของหน้า 3 และจันทร์เสี้ยวของหน้า 2 ให้ตรงทั้ง 3 มิติพร้อมกัน!'
+      }
+    ];
+
+    // =========================================================================
+    // 4. EXACT 3D VECTOR & CUBE NET FOLDING TOPOLOGY ENGINE
+    // =========================================================================
+    function vecAdd(a, b)   { return [a[0] + b[0], a[1] + b[1], a[2] + b[2]]; }
+    function vecNeg(a)      { return [-a[0], -a[1], -a[2]]; }
+    function vecScale(a, k) { return [a[0] * k, a[1] * k, a[2] * k]; }
+    function vecDot(a, b)   { return a[0] * b[0] + a[1] * b[1] + a[2] * b[2]; }
+    function vecCross(a, b) {
+      return [
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0]
+      ];
+    }
+
+    /**
+     * Traverses a 6-cell net from rootIdx using BFS and computes the exact
+     * folded 3D basis { normal, right, down } for every face, plus tree edges
+     * and the 3 opposite face pairs.
+     */
+    function solveNetTopology(cells, rootIdx) {
+      const n = cells.length;
+      const cellMap = new Map();
+      cells.forEach(([r, c], i) => cellMap.set(`${r},${c}`, i));
+
+      const frames = new Array(n);
+      const parentOf = new Array(n).fill(-1);
+      const stepFromParent = new Array(n).fill(null); // { dr, dc }
+      const childrenOf = Array.from({ length: n }, () => []);
+      const visited = new Array(n).fill(false);
+
+      // Root face lies on Z = 0 facing +Z; screen-right = +X, screen-down = -Y
+      frames[rootIdx] = {
+        normal: [0, 0, 1],
+        right:  [1, 0, 0],
+        down:   [0, -1, 0]
+      };
+      visited[rootIdx] = true;
+      const queue = [rootIdx];
+
+      const dirs = [[0, 1], [0, -1], [1, 0], [-1, 0]]; // [dr, dc]
+      while (queue.length > 0) {
+        const p = queue.shift();
+        const [pr, pc] = cells[p];
+        const pf = frames[p];
+
+        for (const [dr, dc] of dirs) {
+          const key = `${pr + dr},${pc + dc}`;
+          if (!cellMap.has(key)) continue;
+          const ch = cellMap.get(key);
+          if (visited[ch]) continue;
+
+          visited[ch] = true;
+          parentOf[ch] = p;
+          stepFromParent[ch] = { dr, dc };
+          childrenOf[p].push(ch);
+
+          // Exact 90° backward hinge fold formulas (verified right-handed)
+          const moveDir = vecAdd(vecScale(pf.right, dc), vecScale(pf.down, dr));
+          const newNormal = moveDir;
+          const newRight = (dc !== 0) ? vecScale(pf.normal, -dc) : [...pf.right];
+          const newDown  = (dr !== 0) ? vecScale(pf.normal, -dr) : [...pf.down];
+
+          frames[ch] = { normal: newNormal, right: newRight, down: newDown };
+          queue.push(ch);
+        }
+      }
+
+      // Compute opposite pairs via dot(n_i, n_j) === -1
+      const oppositeOf = new Array(n).fill(-1);
+      const oppositePairs = [];
+      const pairIdxOf = new Array(n).fill(0);
+
+      for (let i = 0; i < n; i++) {
+        if (!frames[i] || oppositeOf[i] !== -1) continue;
+        for (let j = i + 1; j < n; j++) {
+          if (!frames[j]) continue;
+          if (vecDot(frames[i].normal, frames[j].normal) === -1) {
+            oppositeOf[i] = j;
+            oppositeOf[j] = i;
+            const pIdx = oppositePairs.length;
+            pairIdxOf[i] = pIdx;
+            pairIdxOf[j] = pIdx;
+            oppositePairs.push([i, j]);
+            break;
+          }
+        }
+      }
+
+      return { cells, rootIdx, frames, parentOf, stepFromParent, childrenOf, oppositeOf, oppositePairs, pairIdxOf };
+    }
+
+    /** Returns all 24 valid right-handed corner views { top, left, right } for a cube topology. */
+    function getAllValidCorners(topo) {
+      const corners = [];
+      const n = topo.cells.length;
+      for (let t = 0; t < n; t++) {
+        if (!topo.frames[t]) continue;
+        const nT = topo.frames[t].normal;
+        for (let l = 0; l < n; l++) {
+          if (!topo.frames[l] || l === t) continue;
+          const nL = topo.frames[l].normal;
+          if (vecDot(nT, nL) !== 0) continue;
+          const wantR = vecCross(nT, nL);
+          const r = topo.frames.findIndex(f => f && f.normal[0] === wantR[0] && f.normal[1] === wantR[1] && f.normal[2] === wantR[2]);
+          if (r >= 0) corners.push({ top: t, left: l, right: r });
+        }
+      }
+      return corners;
+    }
+
+    /**
+     * Rotates the folded cube so that:
+     *   topIdx -> [0, 1, 0], leftIdx -> [0, 0, 1], rightIdx -> [1, 0, 0]
+     * using pure SO(3) rotation R = [nR; nT; nL].
+     */
+    function buildViewOrientation(topo, topIdx, leftIdx, rightIdx) {
+      const nT = topo.frames[topIdx].normal;
+      const nL = topo.frames[leftIdx].normal;
+      const nR = topo.frames[rightIdx].normal;
+
+      const rotVec = (v) => [
+        vecDot(nR, v),
+        vecDot(nT, v),
+        vecDot(nL, v)
+      ];
+      const mapFace = (idx) => ({
+        faceIdx: idx,
+        n: rotVec(topo.frames[idx].normal),
+        r: rotVec(topo.frames[idx].right),
+        d: rotVec(topo.frames[idx].down)
+      });
+
+      return {
+        top: mapFace(topIdx),
+        left: mapFace(leftIdx),
+        right: mapFace(rightIdx)
+      };
+    }
+
+    // =========================================================================
+    // 5. CANVAS FACE RENDERER & 2D ISOMETRIC PROJECTION ENGINE
+    // =========================================================================
+    function renderFaceCanvas(faceData, opts = {}) {
+      const res = opts.res || 256;
+      const canvas = document.createElement('canvas');
+      canvas.width = res;
+      canvas.height = res;
+      const ctx = canvas.getContext('2d');
+
+      const bg = faceData.bg || '#ffffff';
+      ctx.fillStyle = bg;
+      ctx.fillRect(0, 0, res, res);
+
+      // Apply symbol rotation and optional mirror flips around center
+      ctx.save();
+      ctx.translate(res / 2, res / 2);
+      ctx.rotate(((faceData.rot || 0) * Math.PI) / 180);
+      ctx.scale(faceData.flipX ? -1 : 1, faceData.flipY ? -1 : 1);
+      ctx.translate(-res / 2, -res / 2);
+      ctx._faceBg = bg;
+
+      if (faceData.customCanvas) {
+        ctx.drawImage(faceData.customCanvas, 0, 0, res, res);
+      } else {
+        const sym = SYMBOL_MAP[faceData.symbol] || SYMBOL_MAP.blank;
+        sym.draw(ctx, res);
+      }
+      ctx.restore();
+
+      // Subtle crisp outer border / opposite pair highlight ring / selected border
+      if (opts.oppositeRingColor) {
+        ctx.strokeStyle = opts.oppositeRingColor;
+        ctx.lineWidth = Math.max(8, res * 0.065);
+        const half = ctx.lineWidth / 2;
+        ctx.strokeRect(half, half, res - ctx.lineWidth, res - ctx.lineWidth);
+      } else if (opts.isSelected) {
+        ctx.strokeStyle = '#4f46e5';
+        ctx.lineWidth = Math.max(8, res * 0.06);
+        const half = ctx.lineWidth / 2;
+        ctx.strokeRect(half, half, res - ctx.lineWidth, res - ctx.lineWidth);
+      } else {
+        ctx.strokeStyle = opts.borderColor || '#cbd5e1';
+        ctx.lineWidth = Math.max(2, res * 0.018);
+        const half = ctx.lineWidth / 2;
+        ctx.strokeRect(half, half, res - ctx.lineWidth, res - ctx.lineWidth);
+      }
+
+      // Optional subtle corner label badge
+      if (opts.showLabel && opts.labelText) {
+        const pad = res * 0.05;
+        const fontSize = Math.max(12, Math.round(res * 0.125));
+        ctx.font = `700 ${fontSize}px "Noto Sans Thai", "Plus Jakarta Sans", sans-serif`;
+        const metrics = ctx.measureText(opts.labelText);
+        const bw = metrics.width + fontSize * 0.7;
+        const bh = fontSize * 1.4;
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+        ctx.beginPath();
+        ctx.roundRect(pad, pad, bw, bh, fontSize * 0.35);
+        ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(opts.labelText, pad + fontSize * 0.35, pad + bh / 2 + 1);
+      }
+
+      return canvas;
+    }
+
+    /** Exact isometric projection matching Three.js camera at (+1, +1, +1). */
+    function projectIso(x, y, z, cx, cy, scale) {
+      const px = cx + (x - z) * 0.8660254 * scale;
+      const py = cy + (-y + (x + z) * 0.5) * scale;
+      return [px, py];
+    }
+
+    /** Draws one oriented cube face with exact affine texture transform. */
+    function drawIsoFace(ctx, faceCanvas, faceSpec, cx, cy, scale, shadeAlpha) {
+      const n = faceSpec.n;
+      const r = faceSpec.r;
+      const d = faceSpec.d;
+
+      // 4 corners in world space for the unit square centered at 0.5*n
+      const p00 = vecAdd(vecScale(n, 0.5), vecAdd(vecScale(r, -0.5), vecScale(d, -0.5)));
+      const p10 = vecAdd(vecScale(n, 0.5), vecAdd(vecScale(r,  0.5), vecScale(d, -0.5)));
+      const p11 = vecAdd(vecScale(n, 0.5), vecAdd(vecScale(r,  0.5), vecScale(d,  0.5)));
+      const p01 = vecAdd(vecScale(n, 0.5), vecAdd(vecScale(r, -0.5), vecScale(d,  0.5)));
+
+      const s00 = projectIso(p00[0], p00[1], p00[2], cx, cy, scale);
+      const s10 = projectIso(p10[0], p10[1], p10[2], cx, cy, scale);
+      const s11 = projectIso(p11[0], p11[1], p11[2], cx, cy, scale);
+      const s01 = projectIso(p01[0], p01[1], p01[2], cx, cy, scale);
+
+      ctx.save();
+      // Clip exact parallelogram
+      ctx.beginPath();
+      ctx.moveTo(s00[0], s00[1]);
+      ctx.lineTo(s10[0], s10[1]);
+      ctx.lineTo(s11[0], s11[1]);
+      ctx.lineTo(s01[0], s01[1]);
+      ctx.closePath();
+      ctx.clip();
+
+      // Affine transform mapping canvas (0..w, 0..h) -> (s00, s10, s01)
+      const w = faceCanvas.width;
+      const h = faceCanvas.height;
+      const a = (s10[0] - s00[0]) / w;
+      const b = (s10[1] - s00[1]) / w;
+      const c = (s01[0] - s00[0]) / h;
+      const dd = (s01[1] - s00[1]) / h;
+      ctx.transform(a, b, c, dd, s00[0], s00[1]);
+      ctx.drawImage(faceCanvas, 0, 0);
+      ctx.restore();
+
+      // Subtle directional shading for unmistakable 3D depth
+      if (shadeAlpha > 0) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(s00[0], s00[1]);
+        ctx.lineTo(s10[0], s10[1]);
+        ctx.lineTo(s11[0], s11[1]);
+        ctx.lineTo(s01[0], s01[1]);
+        ctx.closePath();
+        ctx.fillStyle = `rgba(15, 23, 42, ${shadeAlpha})`;
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Crisp edge stroke
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(s00[0], s00[1]);
+      ctx.lineTo(s10[0], s10[1]);
+      ctx.lineTo(s11[0], s11[1]);
+      ctx.lineTo(s01[0], s01[1]);
+      ctx.closePath();
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = Math.max(1.5, scale * 0.032);
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawIsometricCubeOnCanvas(canvas, faceCanvases, spec) {
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const w = canvas.width;
+      const h = canvas.height;
+      ctx.clearRect(0, 0, w, h);
+
+      const cx = w / 2;
+      const cy = h / 2;
+      const scale = Math.min(w, h) * 0.43;
+
+      drawIsoFace(ctx, faceCanvases[spec.top.faceIdx],   spec.top,   cx, cy, scale, 0.00);
+      drawIsoFace(ctx, faceCanvases[spec.left.faceIdx],  spec.left,  cx, cy, scale, 0.05);
+      drawIsoFace(ctx, faceCanvases[spec.right.faceIdx], spec.right, cx, cy, scale, 0.14);
+    }
+
+    // =========================================================================
+    // 6. GENERATE AUTHENTIC TGAT2 CHOICES & EXPLANATION FOR EACH QUESTION
+    // =========================================================================
+    const _probeCanvasA = document.createElement('canvas');
+    _probeCanvasA.width = 48; _probeCanvasA.height = 48;
+    const _probeCtxA = _probeCanvasA.getContext('2d', { willReadFrequently: true });
+    const _probeCanvasB = document.createElement('canvas');
+    _probeCanvasB.width = 48; _probeCanvasB.height = 48;
+    const _probeCtxB = _probeCanvasB.getContext('2d', { willReadFrequently: true });
+
+    function drawPanelForProbe(ctx, faceCanvas, faceSpec, basis) {
+      const ux = vecDot(faceSpec.r, basis.eR);
+      const uy = vecDot(faceSpec.r, basis.eD);
+      const vx = vecDot(faceSpec.d, basis.eR);
+      const vy = vecDot(faceSpec.d, basis.eD);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, 48, 48);
+      ctx.setTransform(ux, uy, vx, vy, 24, 24);
+      ctx.drawImage(faceCanvas, -24, -24, 48, 48);
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      return ctx.getImageData(0, 0, 48, 48).data;
+    }
+
+    function areSpecsVisuallyEqual(probeFaces, specA, specB, bases) {
+      try {
+        let totalDiffPixels = 0;
+        for (const side of ['top', 'left', 'right']) {
+          const dataA = drawPanelForProbe(_probeCtxA, probeFaces[specA[side].faceIdx], specA[side], bases[side]);
+          const dataB = drawPanelForProbe(_probeCtxB, probeFaces[specB[side].faceIdx], specB[side], bases[side]);
+          for (let p = 0; p < dataA.length; p += 4) {
+            const diff = Math.abs(dataA[p] - dataB[p]) +
+                         Math.abs(dataA[p + 1] - dataB[p + 1]) +
+                         Math.abs(dataA[p + 2] - dataB[p + 2]);
+            if (diff > 80) totalDiffPixels++;
+          }
+          if (totalDiffPixels > 10) return false;
+        }
+        return true;
+      } catch (err) {
+        return false;
+      }
+    }
+
+    function seededShuffle(arr, seedVal) {
+      const out = [...arr];
+      let s = (Math.abs(seedVal | 0) + 1) >>> 0;
+      for (let i = out.length - 1; i > 0; i--) {
+        s = (Math.imul(s, 1664525) + 1013904223) >>> 0;
+        const j = s % (i + 1);
+        [out[i], out[j]] = [out[j], out[i]];
+      }
+      return out;
+    }
+
+    function ensureValidTargetView(topo, preferred) {
+      if (preferred && topo.frames[preferred.top] && topo.frames[preferred.left] && topo.frames[preferred.right]) {
+        const nT = topo.frames[preferred.top].normal;
+        const nL = topo.frames[preferred.left].normal;
+        const nR = topo.frames[preferred.right].normal;
+        if (Math.abs(vecDot(nT, nL)) === 0 &&
+            Math.abs(vecDot(nT, nR)) === 0 &&
+            Math.abs(vecDot(nL, nR)) === 0 &&
+            vecDot(nR, vecCross(nT, nL)) === 1) {
+          return preferred;
+        }
+      }
+      return getAllValidCorners(topo)[0];
+    }
+
+    function generateChoicesForQuestion(q) {
+      const topo = solveNetTopology(q.cells, q.rootIdx);
+      const resolvedView = ensureValidTargetView(topo, q.targetView);
+      const { top, left, right } = resolvedView;
+      const correctSpec = buildViewOrientation(topo, top, left, right);
+
+      const copyFace = (f) => ({
+        faceIdx: f.faceIdx,
+        n: [...f.n],
+        r: [...f.r],
+        d: [...f.d]
+      });
+
+      const rotateSpecFace = (spec, which, deg) => {
+        const out = { top: copyFace(spec.top), left: copyFace(spec.left), right: copyFace(spec.right) };
+        const steps = ((Math.round(deg / 90) % 4) + 4) % 4;
+        const target = out[which];
+        for (let s = 0; s < steps; s++) {
+          const oldR = target.r;
+          const oldD = target.d;
+          target.r = oldD;
+          target.d = vecNeg(oldR);
+        }
+        return out;
+      };
+
+      const mirrorFlipFace = (spec, which) => {
+        const out = { top: copyFace(spec.top), left: copyFace(spec.left), right: copyFace(spec.right) };
+        out[which].r = vecNeg(out[which].r);
+        return out;
+      };
+
+      const swapLRPreservingOrientation = (srcSpec, srcBasis, dstBasis) => {
+        const cr = vecDot(srcSpec.r, srcBasis.eR);
+        const cd = vecDot(srcSpec.r, srcBasis.eD);
+        const dr = vecDot(srcSpec.d, srcBasis.eR);
+        const dd = vecDot(srcSpec.d, srcBasis.eD);
+        return {
+          faceIdx: srcSpec.faceIdx,
+          n: [...dstBasis.n],
+          r: [
+            cr * dstBasis.eR[0] + cd * dstBasis.eD[0],
+            cr * dstBasis.eR[1] + cd * dstBasis.eD[1],
+            cr * dstBasis.eR[2] + cd * dstBasis.eD[2]
+          ],
+          d: [
+            dr * dstBasis.eR[0] + dd * dstBasis.eD[0],
+            dr * dstBasis.eR[1] + dd * dstBasis.eD[1],
+            dr * dstBasis.eR[2] + dd * dstBasis.eD[2]
+          ]
+        };
+      };
+
+      const leftBasis  = { n: [0,0,1], eR: [1,0,0],  eD: [0,-1,0] };
+      const rightBasis = { n: [1,0,0], eR: [0,0,-1], eD: [0,-1,0] };
+      const topBasis   = { n: [0,1,0], eR: [1,0,0],  eD: [0,0,1] };
+      const bases = { top: topBasis, left: leftBasis, right: rightBasis };
+
+      const probeFaces = q.faces.map(f => renderFaceCanvas(f, {
+        res: 48,
+        showLabel: false,
+        borderColor: '#94a3b8'
+      }));
+
+      const buildTrapChoice = (trapType) => {
+        if (trapType === 'mirrorLR') {
+          return {
+            isCorrect: false,
+            spec: {
+              top: copyFace(correctSpec.top),
+              left: swapLRPreservingOrientation(correctSpec.right, rightBasis, leftBasis),
+              right: swapLRPreservingOrientation(correctSpec.left, leftBasis, rightBasis)
+            },
+            trapTag: 'กับดักสลับข้าง',
+            reason: `สลับตำแหน่งหน้า “ซ้าย/หน้า” กับหน้า “ขวา” กลายเป็นภาพสะท้อนกระจกเงา ซึ่งพับจากแผ่นคลี่จริงไม่มีทางได้แบบนี้`
+          };
+        } else if (trapType === 'flipFaceTop') {
+          return {
+            isCorrect: false,
+            spec: mirrorFlipFace(correctSpec, 'top'),
+            trapTag: 'ลายกลับกระจก',
+            reason: `สัญลักษณ์ด้านบน (${q.faces[top].label}) ถูกพลิกกลับด้านเหมือนส่องกระจกเงา!`
+          };
+        } else if (trapType === 'flipFaceLeft') {
+          return {
+            isCorrect: false,
+            spec: mirrorFlipFace(correctSpec, 'left'),
+            trapTag: 'ลายกลับกระจก',
+            reason: `สัญลักษณ์ด้านหน้าซ้าย (${q.faces[left].label}) ถูกพลิกกลับด้านเหมือนส่องกระจกเงา!`
+          };
+        } else if (trapType === 'flipFaceRight') {
+          return {
+            isCorrect: false,
+            spec: mirrorFlipFace(correctSpec, 'right'),
+            trapTag: 'ลายกลับกระจก',
+            reason: `สัญลักษณ์ด้านหน้าขวา (${q.faces[right].label}) ถูกพลิกกลับด้านเหมือนส่องกระจกเงา!`
+          };
+        } else if (trapType === 'oppositeBottom') {
+          const oppTop = topo.oppositeOf[top];
+          return {
+            isCorrect: false,
+            spec: { top: copyFace(correctSpec.top), left: copyFace(correctSpec.left), right: { faceIdx: oppTop, n: rightBasis.n, r: rightBasis.eR, d: rightBasis.eD } },
+            trapTag: 'หน้าตรงข้าม',
+            reason: `นำหน้า “${q.faces[oppTop].label}” มาวางคู่กับหน้า “${q.faces[top].label}” ทั้งที่เป็นคู่หน้าตรงข้ามกัน ไม่มีทางเห็นพร้อมกันได้!`
+          };
+        } else if (trapType === 'oppositeLeft') {
+          const oppRight = topo.oppositeOf[right];
+          return {
+            isCorrect: false,
+            spec: { top: copyFace(correctSpec.top), left: { faceIdx: oppRight, n: leftBasis.n, r: leftBasis.eR, d: leftBasis.eD }, right: copyFace(correctSpec.right) },
+            trapTag: 'หน้าตรงข้าม',
+            reason: `นำหน้า “${q.faces[oppRight].label}” มาติดกับหน้า “${q.faces[right].label}” ทั้งที่อยู่ตรงข้ามกันบนลูกบาศก์!`
+          };
+        } else if (trapType === 'oppositeRight') {
+          const oppLeft = topo.oppositeOf[left];
+          return {
+            isCorrect: false,
+            spec: { top: copyFace(correctSpec.top), left: copyFace(correctSpec.left), right: { faceIdx: oppLeft, n: rightBasis.n, r: rightBasis.eR, d: rightBasis.eD } },
+            trapTag: 'หน้าตรงข้าม',
+            reason: `นำหน้า “${q.faces[oppLeft].label}” มาวางคู่กับหน้า “${q.faces[left].label}” ทั้งที่อยู่ตรงข้ามกัน!`
+          };
+        } else if (trapType === 'oppositeBack') {
+          const oppLeft = topo.oppositeOf[left];
+          return {
+            isCorrect: false,
+            spec: { top: { faceIdx: oppLeft, n: topBasis.n, r: topBasis.eR, d: topBasis.eD }, left: copyFace(correctSpec.left), right: copyFace(correctSpec.right) },
+            trapTag: 'หน้าตรงข้าม',
+            reason: `ด้านบนโชว์หน้า “${q.faces[oppLeft].label}” ซึ่งอยู่ตรงข้ามกับหน้า “${q.faces[left].label}” เห็นพร้อมกันไม่ได้!`
+          };
+        } else if (trapType === 'oppositePairStair') {
+          const oppTop = topo.oppositeOf[top];
+          return {
+            isCorrect: false,
+            spec: { top: copyFace(correctSpec.top), left: copyFace(correctSpec.left), right: { faceIdx: oppTop, n: rightBasis.n, r: rightBasis.eR, d: rightBasis.eD } },
+            trapTag: 'กับดักขั้นบันได',
+            reason: `ในขั้นบันได 2-2-2 หน้า “${q.faces[top].label}” กับหน้า “${q.faces[oppTop].label}” เป็นคู่ตรงข้ามตามกฎตัว Z ห้ามเห็นพร้อมกัน!`
+          };
+        } else if (trapType === 'rotTop180') {
+          return {
+            isCorrect: false,
+            spec: rotateSpecFace(correctSpec, 'top', 180),
+            trapTag: 'หมุนลายผิด',
+            reason: `ตำแหน่งหน้าทั้ง 3 ถูกต้อง แต่ลายด้านบน (${q.faces[top].label}) กลับหัวผิดทิศไป 180°`
+          };
+        } else if (trapType === 'rotTop270') {
+          return {
+            isCorrect: false,
+            spec: rotateSpecFace(correctSpec, 'top', 270),
+            trapTag: 'หมุนลายผิด',
+            reason: `ลายด้านบน (${q.faces[top].label}) หมุนผิดทิศไป 90° ทวนเข็ม!`
+          };
+        } else if (trapType === 'rotTop90' || trapType === 'rotTopNone') {
+          return {
+            isCorrect: false,
+            spec: rotateSpecFace(correctSpec, 'top', 90),
+            trapTag: 'หมุนลายผิด',
+            reason: `ลายหน้าด้านบน (${q.faces[top].label}) หมุนผิดทิศไป 90°!`
+          };
+        } else if (trapType === 'rotLeft90') {
+          return {
+            isCorrect: false,
+            spec: rotateSpecFace(correctSpec, 'left', 90),
+            trapTag: 'หมุนลายผิด',
+            reason: `ลายด้านหน้าซ้าย (${q.faces[left].label}) หมุนผิดทิศไป 90°`
+          };
+        } else if (trapType === 'rotLeft180') {
+          return {
+            isCorrect: false,
+            spec: rotateSpecFace(correctSpec, 'left', 180),
+            trapTag: 'หมุนลายผิด',
+            reason: `ลายด้านหน้าซ้าย (${q.faces[left].label}) หมุนกลับหัวผิดทิศไป 180°`
+          };
+        } else if (trapType === 'rotRight90') {
+          return {
+            isCorrect: false,
+            spec: rotateSpecFace(correctSpec, 'right', 90),
+            trapTag: 'หมุนลายผิด',
+            reason: `ลายด้านหน้าขวา (${q.faces[right].label}) หมุนผิดทิศไป 90°`
+          };
+        } else if (trapType === 'rotRight180') {
+          return {
+            isCorrect: false,
+            spec: rotateSpecFace(correctSpec, 'right', 180),
+            trapTag: 'หมุนลายผิด',
+            reason: `ลายด้านหน้าขวา (${q.faces[right].label}) กลับหัวผิดทิศไป 180°`
+          };
+        }
+        return null;
+      };
+
+      const choices = [{
+        isCorrect: true,
+        spec: correctSpec,
+        reason: `ถูกต้อง! ด้านบน หน้า และขวา เชื่อมกันถูกตำแหน่งและทิศทางลายหมุนตรงตามการพับจากแผ่นคลี่จริง 100%`
+      }];
+
+      const fallbackTraps = [
+        'mirrorLR', 'oppositeBottom', 'oppositeLeft', 'oppositeRight', 'oppositeBack',
+        'rotTop90', 'rotTop180', 'rotTop270', 'rotLeft90', 'rotLeft180', 'rotRight90', 'rotRight180',
+        'flipFaceTop', 'flipFaceLeft', 'flipFaceRight'
+      ];
+      const candidateTraps = [...(q.trapPlan || []), ...fallbackTraps];
+
+      for (const trapType of candidateTraps) {
+        if (choices.length >= 4) break;
+        const cand = buildTrapChoice(trapType);
+        if (!cand) continue;
+        const isDuplicate = choices.some(existing => areSpecsVisuallyEqual(probeFaces, existing.spec, cand.spec, bases));
+        if (!isDuplicate) choices.push(cand);
+      }
+
+      const seed = (q.shuffleSeed !== undefined) ? q.shuffleSeed : (q.id * 97 + 13);
+      return { topo, choices: seededShuffle(choices, seed), resolvedView };
+    }
+
+    // =========================================================================
+    // 7. GLOBAL APPLICATION STATE
+    // =========================================================================
+    const state = {
+      mode: 'quiz',             // 'quiz' | 'sandbox' | 'guide'
+      currentQIdx: 0,
+      quizFilter: 'all',        // 'all' | 'easy' | 'hard'
+      solvedMap: {},            // { qId: true }
+      selectedChoiceIdx: null,
+      answered: false,
+      examLockMode: false,
+      showOpposite: false,
+      showLabels: false,
+      activeQuizChoices: null,  // { topo, choices, resolvedView }
+
+      // Sandbox state
+      sandboxPresetIdx: 0,
+      sandboxSelectedFace: 0,
+      sandboxSymbolCat: 'all',
+      sandboxFaces: [
+        { symbol: 'arrowUp',   rot: 0, flipX: false, flipY: false, bg: '#eef2ff', label: '1' },
+        { symbol: 'diagArrow', rot: 0, flipX: false, flipY: false, bg: '#ffffff', label: '2' },
+        { symbol: 'letterK',   rot: 0, flipX: false, flipY: false, bg: '#ffffff', label: '3' },
+        { symbol: 'pinwheel',  rot: 0, flipX: false, flipY: false, bg: '#fff7ed', label: '4' },
+        { symbol: 'clockHand', rot: 0, flipX: false, flipY: false, bg: '#ffffff', label: '5' },
+        { symbol: 'stairStep', rot: 0, flipX: false, flipY: false, bg: '#f1f5f9', label: '6' }
+      ],
+      sandboxAngleIdx: 0,
+      sandboxEditorTab: 'symbol' // 'symbol' | 'draw'
+    };
+
+    // =========================================================================
+    // 8. THREE.JS 3D FOLDABLE CUBE SCENE
+    // =========================================================================
+    let scene, camera, renderer, cubePivotGroup, rootShiftGroup;
+    let webglReady = false;
+    let currentTopo = null;
+    let hingeNodes = [];        // [{ pivot, dr, dc }]
+    let faceMeshRefs = [];      // [{ frontMat, texture }]
+    let flatCenterOffset = { x: 0, y: 0 };
+
+    // Animation & camera orbit state
+    let foldCurrent = 0;
+    let foldTarget = 0;
+    let isAutoPlaying = false;
+    let autoPlayDir = 1;
+    let useCustomCubeQuat = false;
+    let targetCubeQuat = null;
+    let camYaw = 0.28;
+    let camPitch = 0.20;
+    let camDist = 6.2;
+    let targetCamYaw = 0.28;
+    let targetCamPitch = 0.20;
+    let targetCamDist = 6.2;
+    let isCamLerping = false;
+    let lastTimestamp = 0;
+
+    function initThreeScene() {
+      const container = document.getElementById('threeContainer');
+      if (!container || typeof THREE === 'undefined') {
+        document.getElementById('webglFallback').classList.remove('hidden');
+        return;
+      }
+
+      try {
+        scene = new THREE.Scene();
+        camera = new THREE.PerspectiveCamera(36, Math.max(1, container.clientWidth) / Math.max(1, container.clientHeight), 0.1, 100);
+
+        renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(container.clientWidth, container.clientHeight);
+        container.innerHTML = '';
+        container.appendChild(renderer.domElement);
+
+        // Soft studio lighting
+        const ambient = new THREE.AmbientLight(0xffffff, 0.92);
+        scene.add(ambient);
+        const dirMain = new THREE.DirectionalLight(0xffffff, 0.35);
+        dirMain.position.set(5, 8, 6);
+        scene.add(dirMain);
+
+        // Root pivot for smooth whole-cube orientation matching
+        cubePivotGroup = new THREE.Group();
+        scene.add(cubePivotGroup);
+
+        // Offset group centers the net at fold=0 and closed cube at fold=1
+        rootShiftGroup = new THREE.Group();
+        cubePivotGroup.add(rootShiftGroup);
+
+        targetCubeQuat = new THREE.Quaternion();
+        webglReady = true;
+
+        bindOrbitControls(renderer.domElement);
+        window.addEventListener('resize', resizeThreeCanvas);
+        if (typeof ResizeObserver !== 'undefined') {
+          const ro = new ResizeObserver(() => resizeThreeCanvas());
+          ro.observe(container);
+        }
+      } catch (err) {
+        webglReady = false;
+        document.getElementById('webglFallback').classList.remove('hidden');
+      }
+    }
+
+    function resizeThreeCanvas() {
+      if (!webglReady || !renderer || !camera) return;
+      const container = document.getElementById('threeContainer');
+      const w = Math.max(1, container.clientWidth);
+      const h = Math.max(1, container.clientHeight);
+      camera.aspect = w / h;
+      camera.updateProjectionMatrix();
+      renderer.setSize(w, h);
+    }
+
+    function bindOrbitControls(el) {
+      let dragging = false;
+      let prevX = 0;
+      let prevY = 0;
+      let pinchStartDist = 0;
+      let pinchStartCamDist = 6.2;
+
+      const onDown = (x, y) => {
+        dragging = true;
+        isCamLerping = false;
+        prevX = x;
+        prevY = y;
+      };
+      const onMove = (x, y) => {
+        if (!dragging) return;
+        const dx = x - prevX;
+        const dy = y - prevY;
+        prevX = x;
+        prevY = y;
+        camYaw -= dx * 0.0085;
+        camPitch = Math.max(-1.35, Math.min(1.35, camPitch + dy * 0.0085));
+      };
+      const onUp = () => { dragging = false; };
+
+      el.addEventListener('mousedown', (e) => onDown(e.clientX, e.clientY));
+      window.addEventListener('mousemove', (e) => onMove(e.clientX, e.clientY));
+      window.addEventListener('mouseup', onUp);
+
+      el.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        isCamLerping = false;
+        camDist = Math.max(2.9, Math.min(11.5, camDist + e.deltaY * 0.004));
+      }, { passive: false });
+
+      el.addEventListener('touchstart', (e) => {
+        if (e.touches.length === 1) {
+          onDown(e.touches[0].clientX, e.touches[0].clientY);
+        } else if (e.touches.length === 2) {
+          dragging = false;
+          isCamLerping = false;
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          pinchStartDist = Math.hypot(dx, dy);
+          pinchStartCamDist = camDist;
+        }
+      }, { passive: true });
+
+      el.addEventListener('touchmove', (e) => {
+        if (e.touches.length === 1 && dragging) {
+          e.preventDefault();
+          onMove(e.touches[0].clientX, e.touches[0].clientY);
+        } else if (e.touches.length === 2 && pinchStartDist > 0) {
+          e.preventDefault();
+          const dx = e.touches[0].clientX - e.touches[1].clientX;
+          const dy = e.touches[0].clientY - e.touches[1].clientY;
+          const d = Math.hypot(dx, dy);
+          camDist = Math.max(2.9, Math.min(11.5, pinchStartCamDist * (pinchStartDist / Math.max(10, d))));
+        }
+      }, { passive: false });
+
+      el.addEventListener('touchend', () => { dragging = false; pinchStartDist = 0; });
+      el.addEventListener('touchcancel', () => { dragging = false; pinchStartDist = 0; });
+    }
+
+    function disposeOldNet() {
+      if (!rootShiftGroup) return;
+      faceMeshRefs.forEach(ref => {
+        if (ref.texture) ref.texture.dispose();
+        if (ref.frontMat) ref.frontMat.dispose();
+      });
+      faceMeshRefs = [];
+      hingeNodes = [];
+
+      const disposeTree = (obj) => {
+        obj.children.forEach(ch => disposeTree(ch));
+        if (obj.geometry) obj.geometry.dispose();
+        if (obj.material) {
+          if (Array.isArray(obj.material)) obj.material.forEach(m => m.dispose());
+          else obj.material.dispose();
+        }
+      };
+      while (rootShiftGroup.children.length > 0) {
+        const ch = rootShiftGroup.children[0];
+        disposeTree(ch);
+        rootShiftGroup.remove(ch);
+      }
+    }
+
+    /** Constructs the hierarchical 3D foldable net in Three.js. */
+    function build3DNet(cells, rootIdx, facesData, opts = {}) {
+      currentTopo = solveNetTopology(cells, rootIdx);
+
+      // Compute flat net centroid relative to root cell
+      const rows = cells.map(c => c[0]);
+      const cols = cells.map(c => c[1]);
+      const midR = (Math.min(...rows) + Math.max(...rows)) / 2;
+      const midC = (Math.min(...cols) + Math.max(...cols)) / 2;
+      flatCenterOffset = {
+        x: midC - cells[rootIdx][1],
+        y: -(midR - cells[rootIdx][0])
+      };
+
+      if (!webglReady) return;
+      disposeOldNet();
+
+      const innerMat = new THREE.MeshLambertMaterial({ color: 0xe2e8f0, side: THREE.FrontSide });
+      const borderMat = new THREE.LineBasicMaterial({ color: 0x334155 });
+      const creaseMat = new THREE.LineBasicMaterial({ color: 0x6366f1, transparent: true, opacity: 0.75 });
+
+      const faceMeshesByIdx = new Array(cells.length);
+      const createFaceTile = (idx) => {
+        const f = facesData[idx];
+        const ringColor = opts.showOpposite ? OPPOSITE_PALETTE[currentTopo.pairIdxOf[idx] % 3].ring : null;
+        const fCanvas = renderFaceCanvas(f, {
+          res: 256,
+          showLabel: !!opts.showLabels,
+          labelText: f.label || `${idx + 1}`,
+          oppositeRingColor: ringColor,
+          isSelected: opts.selectedFaceIdx === idx
+        });
+        const tex = new THREE.CanvasTexture(fCanvas);
+        tex.anisotropy = 4;
+        const frontMat = new THREE.MeshBasicMaterial({ map: tex, side: THREE.FrontSide });
+
+        const tileGroup = new THREE.Group();
+
+        // Outer printed face
+        const frontGeo = new THREE.PlaneGeometry(0.996, 0.996);
+        const frontMesh = new THREE.Mesh(frontGeo, frontMat);
+        frontMesh.position.z = 0.004;
+        tileGroup.add(frontMesh);
+
+        // Inner cardboard backing (slightly recessed to prevent z-fighting)
+        const backGeo = new THREE.PlaneGeometry(0.988, 0.988);
+        const backMesh = new THREE.Mesh(backGeo, innerMat);
+        backMesh.rotation.y = Math.PI;
+        backMesh.position.z = -0.004;
+        tileGroup.add(backMesh);
+
+        // Crisp square border outline
+        const edgeGeo = new THREE.EdgesGeometry(new THREE.PlaneGeometry(0.998, 0.998));
+        const edgeLines = new THREE.LineSegments(edgeGeo, borderMat);
+        edgeLines.position.z = 0.005;
+        tileGroup.add(edgeLines);
+
+        faceMeshRefs[idx] = { frontMat, texture: tex };
+        faceMeshesByIdx[idx] = tileGroup;
+        return tileGroup;
+      };
+
+      const attachRecursive = (idx, parentGroup) => {
+        const tile = createFaceTile(idx);
+        parentGroup.add(tile);
+
+        for (const ch of currentTopo.childrenOf[idx]) {
+          const step = currentTopo.stepFromParent[ch];
+          const dr = step.dr;
+          const dc = step.dc;
+
+          // Hinge sits on the shared boundary edge between parent and child
+          const hingePivot = new THREE.Group();
+          hingePivot.position.set(dc * 0.5, -dr * 0.5, 0);
+          tile.add(hingePivot);
+
+          // Highlight crease line along the hinge
+          const creasePts = dc !== 0
+            ? [new THREE.Vector3(0, -0.49, 0.008), new THREE.Vector3(0, 0.49, 0.008)]
+            : [new THREE.Vector3(-0.49, 0, 0.008), new THREE.Vector3(0.49, 0, 0.008)];
+          const creaseGeo = new THREE.BufferGeometry().setFromPoints(creasePts);
+          hingePivot.add(new THREE.Line(creaseGeo, creaseMat));
+
+          // Child holder sits half a unit beyond the hinge
+          const childHolder = new THREE.Group();
+          childHolder.position.set(dc * 0.5, -dr * 0.5, 0);
+          hingePivot.add(childHolder);
+
+          hingeNodes.push({
+            pivot: hingePivot,
+            axis: new THREE.Vector3(dr, dc, 0)
+          });
+
+          attachRecursive(ch, childHolder);
+        }
+      };
+
+      attachRecursive(rootIdx, rootShiftGroup);
+      applyFoldPose(foldCurrent);
+    }
+
+    /** Refreshes existing 3D face canvas textures instantaneously (used in Sandbox editing). */
+    function refreshFaceTextures(facesData, opts = {}) {
+      if (!webglReady || !currentTopo) return;
+      facesData.forEach((f, idx) => {
+        const ref = faceMeshRefs[idx];
+        if (!ref) return;
+        const ringColor = opts.showOpposite ? OPPOSITE_PALETTE[currentTopo.pairIdxOf[idx] % 3].ring : null;
+        const fCanvas = renderFaceCanvas(f, {
+          res: 256,
+          showLabel: !!opts.showLabels,
+          labelText: f.label || `${idx + 1}`,
+          oppositeRingColor: ringColor,
+          isSelected: opts.selectedFaceIdx === idx
+        });
+        if (ref.texture) ref.texture.dispose();
+        const newTex = new THREE.CanvasTexture(fCanvas);
+        newTex.anisotropy = 4;
+        ref.texture = newTex;
+        ref.frontMat.map = newTex;
+        ref.frontMat.needsUpdate = true;
+      });
+    }
+
+    function applyFoldPose(t) {
+      if (!webglReady || !rootShiftGroup) return;
+      const angle = (t * Math.PI) / 2;
+      hingeNodes.forEach(node => {
+        node.pivot.quaternion.setFromAxisAngle(node.axis, angle);
+      });
+      // Smoothly interpolate root offset from centered flat net (t=0) to centered cube (t=1)
+      rootShiftGroup.position.set(
+        (-flatCenterOffset.x) * (1 - t),
+        (-flatCenterOffset.y) * (1 - t),
+        0.5 * t
+      );
+    }
+
+    function alignCubeToCorner(topIdx, leftIdx, rightIdx) {
+      if (!webglReady || !currentTopo) return;
+      const nT = currentTopo.frames[topIdx].normal;
+      const nL = currentTopo.frames[leftIdx].normal;
+      const nR = currentTopo.frames[rightIdx].normal;
+
+      // Pure SO(3) rotation matrix with rows [nR; nT; nL]
+      const m = new THREE.Matrix4();
+      m.set(
+        nR[0], nR[1], nR[2], 0,
+        nT[0], nT[1], nT[2], 0,
+        nL[0], nL[1], nL[2], 0,
+        0,     0,     0,     1
+      );
+      targetCubeQuat.setFromRotationMatrix(m);
+      useCustomCubeQuat = true;
+
+      // Smoothly align camera to exact isometric direction (+1, +1, +1)
+      targetCamYaw = Math.PI / 4;
+      targetCamPitch = Math.atan(1 / Math.SQRT2);
+      targetCamDist = 4.55;
+      isCamLerping = true;
+    }
+
+    function resetCameraView() {
+      useCustomCubeQuat = false;
+      if (targetCubeQuat) targetCubeQuat.identity();
+      targetCamYaw = foldTarget > 0.5 ? 0.65 : 0.16;
+      targetCamPitch = foldTarget > 0.5 ? 0.52 : 0.14;
+      targetCamDist = foldTarget > 0.5 ? 4.65 : 6.2;
+      isCamLerping = true;
+    }
+
+    function animate(ts) {
+      requestAnimationFrame(animate);
+      if (!webglReady || !renderer || !scene || !camera) return;
+
+      const dt = Math.min(0.05, Math.max(0.001, (ts - (lastTimestamp || ts)) / 1000));
+      lastTimestamp = ts;
+
+      // Auto play looping fold <-> unfold
+      if (isAutoPlaying) {
+        foldTarget += autoPlayDir * dt * 0.42;
+        if (foldTarget >= 1) { foldTarget = 1; autoPlayDir = -1; }
+        if (foldTarget <= 0) { foldTarget = 0; autoPlayDir = 1; }
+      }
+
+      // Smooth fold interpolation
+      const foldDiff = foldTarget - foldCurrent;
+      if (Math.abs(foldDiff) > 0.0005) {
+        foldCurrent += foldDiff * Math.min(1, dt * 8);
+      } else {
+        foldCurrent = foldTarget;
+      }
+      applyFoldPose(foldCurrent);
+      syncFoldUI(foldCurrent);
+
+      // Smooth whole-cube orientation quaternion slerp
+      const desiredQuat = useCustomCubeQuat ? targetCubeQuat : new THREE.Quaternion();
+      cubePivotGroup.quaternion.slerp(desiredQuat, Math.min(1, dt * 7));
+
+      // Smooth camera transition
+      if (isCamLerping) {
+        const k = Math.min(1, dt * 6);
+        camYaw += (targetCamYaw - camYaw) * k;
+        camPitch += (targetCamPitch - camPitch) * k;
+        camDist += (targetCamDist - camDist) * k;
+        if (Math.abs(targetCamYaw - camYaw) < 0.002 &&
+            Math.abs(targetCamPitch - camPitch) < 0.002 &&
+            Math.abs(targetCamDist - camDist) < 0.01) {
+          isCamLerping = false;
+        }
+      }
+
+      camera.position.set(
+        camDist * Math.cos(camPitch) * Math.sin(camYaw),
+        camDist * Math.sin(camPitch),
+        camDist * Math.cos(camPitch) * Math.cos(camYaw)
+      );
+      camera.lookAt(0, 0, 0);
+
+      renderer.render(scene, camera);
+    }
+
+    // =========================================================================
+    // 9. UI HELPERS (TOAST, 2D NET RENDERER, FOLD SLIDER SYNC)
+    // =========================================================================
+    let toastTimer = null;
+    function showToast(msg) {
+      const box = document.getElementById('toastBox');
+      const txt = document.getElementById('toastText');
+      if (!box || !txt) return;
+      txt.textContent = msg;
+      box.classList.remove('opacity-0', 'translate-y-3');
+      box.classList.add('opacity-100', 'translate-y-0');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        box.classList.remove('opacity-100', 'translate-y-0');
+        box.classList.add('opacity-0', 'translate-y-3');
+      }, 2400);
+    }
+
+    function syncFoldUI(val) {
+      const pct = Math.round(val * 100);
+      const slider = document.getElementById('foldSlider');
+      const pctText = document.getElementById('foldPercentText');
+      const badge = document.getElementById('foldStateBadge');
+      if (slider && document.activeElement !== slider) slider.value = String(pct);
+      if (pctText) pctText.textContent = `${pct}%`;
+      if (badge) {
+        if (pct <= 5) {
+          badge.textContent = 'แผ่นคลี่ 2D';
+          badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-700 shrink-0';
+        } else if (pct >= 95) {
+          badge.textContent = 'ลูกบาศก์ 3D';
+          badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-100 text-emerald-700 shrink-0';
+        } else {
+          badge.textContent = `กำลังพับ ${pct}%`;
+          badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-100 text-amber-800 shrink-0';
+        }
+      }
+    }
+
+    function syncPlayIcons() {
+      const iPlay = document.getElementById('iconPlay');
+      const iPause = document.getElementById('iconPause');
+      const btn = document.getElementById('btnPlayPause');
+      if (!iPlay || !iPause || !btn) return;
+      if (isAutoPlaying) {
+        iPlay.classList.add('hidden');
+        iPause.classList.remove('hidden');
+        btn.querySelector('span').textContent = 'หยุดวน';
+      } else {
+        iPlay.classList.remove('hidden');
+        iPause.classList.add('hidden');
+        btn.querySelector('span').textContent = 'เล่นวน';
+      }
+    }
+
+    function updateOppositeLegend() {
+      const leg = document.getElementById('oppositeLegend');
+      if (!leg || !currentTopo) return;
+      if (!state.showOpposite) {
+        leg.classList.add('hidden');
+        leg.innerHTML = '';
+        return;
+      }
+      const faces = state.mode === 'sandbox' ? state.sandboxFaces : QUESTIONS[state.currentQIdx].faces;
+      leg.innerHTML = '';
+      currentTopo.oppositePairs.forEach(([a, b], idx) => {
+        const pal = OPPOSITE_PALETTE[idx % 3];
+        const pill = document.createElement('span');
+        pill.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold shadow-sm border';
+        pill.style.backgroundColor = pal.soft;
+        pill.style.borderColor = pal.ring;
+        pill.style.color = pal.text;
+        pill.textContent = `${pal.label}: ${faces[a].label || a + 1} ↔ ${faces[b].label || b + 1}`;
+        leg.appendChild(pill);
+      });
+      leg.classList.remove('hidden');
+    }
+
+    function updateExamLockOverlay() {
+      const overlay = document.getElementById('examLockOverlay');
+      if (!overlay) return;
+      const shouldLock = state.mode === 'quiz' && state.examLockMode && !state.answered;
+      overlay.classList.toggle('hidden', !shouldLock);
+    }
+
+    /** Renders an interactive or static 2D flat net grid of canvas tiles. */
+    function renderNet2DInto(container, cells, facesData, topo, opts = {}) {
+      if (!container) return;
+      container.innerHTML = '';
+
+      const rows = cells.map(c => c[0]);
+      const cols = cells.map(c => c[1]);
+      const minR = Math.min(...rows), maxR = Math.max(...rows);
+      const minC = Math.min(...cols), maxC = Math.max(...cols);
+      const numR = maxR - minR + 1;
+      const numC = maxC - minC + 1;
+      const tileSize = opts.tileSize || (numC >= 5 ? 42 : 48);
+
+      const grid = document.createElement('div');
+      grid.className = 'grid gap-1';
+      grid.style.gridTemplateColumns = `repeat(${numC}, ${tileSize}px)`;
+      grid.style.gridTemplateRows = `repeat(${numR}, ${tileSize}px)`;
+
+      const posMap = new Map();
+      cells.forEach(([r, c], i) => posMap.set(`${r - minR},${c - minC}`, i));
+
+      for (let r = 0; r < numR; r++) {
+        for (let c = 0; c < numC; c++) {
+          const key = `${r},${c}`;
+          if (!posMap.has(key)) {
+            const spacer = document.createElement('div');
+            grid.appendChild(spacer);
+            continue;
+          }
+          const fIdx = posMap.get(key);
+          const f = facesData[fIdx];
+          const ringColor = opts.showOpposite ? OPPOSITE_PALETTE[topo.pairIdxOf[fIdx] % 3].ring : null;
+
+          const tileBtn = document.createElement(opts.interactive ? 'button' : 'div');
+          if (opts.interactive) tileBtn.type = 'button';
+          tileBtn.className = `relative rounded-md overflow-hidden transition ${
+            opts.interactive
+              ? 'cursor-pointer hover:scale-105 focus:outline-none ' + (opts.selectedFaceIdx === fIdx ? 'ring-2 ring-indigo-600 ring-offset-1 shadow-md z-10' : 'shadow-sm')
+              : 'shadow-sm'
+          }`;
+          tileBtn.style.width = `${tileSize}px`;
+          tileBtn.style.height = `${tileSize}px`;
+          tileBtn.title = f.label ? `หน้า ${f.label}` : `หน้า ${fIdx + 1}`;
+
+          const cEl = renderFaceCanvas(f, {
+            res: 96,
+            showLabel: !!opts.showLabels,
+            labelText: f.label || `${fIdx + 1}`,
+            oppositeRingColor: ringColor,
+            isSelected: opts.interactive && opts.selectedFaceIdx === fIdx
+          });
+          cEl.className = 'w-full h-full block';
+          tileBtn.appendChild(cEl);
+
+          if (opts.interactive && typeof opts.onSelectFace === 'function') {
+            tileBtn.addEventListener('click', () => opts.onSelectFace(fIdx));
+          }
+          grid.appendChild(tileBtn);
+        }
+      }
+      container.appendChild(grid);
+    }
+
+    // =========================================================================
+    // 10. QUIZ MODE CONTROLLER & INFINITE HARD GENERATOR
+    // =========================================================================
+    function matchesQuizFilter(q) {
+      if (state.quizFilter === 'all') return true;
+      if (state.quizFilter === 'easy') return q.difficulty === 'ง่าย' || q.difficulty === 'ง่าย-กลาง' || q.difficulty === 'ปานกลาง';
+      return q.difficulty === 'ยาก' || q.difficulty === 'ยากมาก' || q.difficulty === 'โหดสุดๆ' || q.difficulty === 'สุ่มโหด' || q.difficulty === 'กล่องของคุณ';
+    }
+
+    function syncQuizFilterButtons() {
+      document.querySelectorAll('.quiz-filter-btn').forEach(btn => {
+        const active = btn.dataset.filter === state.quizFilter;
+        btn.className = `quiz-filter-btn px-2 py-1 rounded-lg text-[11px] font-bold transition ${
+          active ? 'bg-slate-900 text-white shadow-sm' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+        }`;
+      });
+    }
+
+    function renderQuestionPills() {
+      const container = document.getElementById('questionPills');
+      container.innerHTML = '';
+      let solvedCount = 0;
+
+      QUESTIONS.forEach((q, idx) => {
+        if (state.solvedMap[q.id]) solvedCount++;
+        if (!matchesQuizFilter(q)) return;
+
+        const btn = document.createElement('button');
+        const active = idx === state.currentQIdx;
+        const solved = !!state.solvedMap[q.id];
+        const isHard = q.difficulty === 'ยากมาก' || q.difficulty === 'โหดสุดๆ' || q.difficulty === 'สุ่มโหด';
+        btn.className = `min-w-[34px] px-2 py-1.5 rounded-lg text-xs font-bold border transition flex items-center justify-center gap-0.5 ${
+          active
+            ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+            : solved
+              ? 'bg-emerald-50 text-emerald-800 border-emerald-200 hover:bg-emerald-100'
+              : isHard
+                ? 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
+                : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
+        }`;
+        btn.title = q.title;
+        btn.innerHTML = `<span>${q.id}</span>${solved && !active ? '<span class="text-emerald-600 text-[10px]">✓</span>' : ''}`;
+        btn.addEventListener('click', () => loadQuestion(idx));
+        container.appendChild(btn);
+      });
+
+      document.getElementById('scoreCounter').textContent = `${solvedCount}/${QUESTIONS.length}`;
+    }
+
+    function renderChoicesGrid() {
+      const grid = document.getElementById('choicesGrid');
+      const q = QUESTIONS[state.currentQIdx];
+      const { choices } = state.activeQuizChoices;
+      const letters = ['ก', 'ข', 'ค', 'ง'];
+      grid.innerHTML = '';
+
+      const faceCanvases = q.faces.map((f, i) => renderFaceCanvas(f, {
+        res: 180,
+        showLabel: state.showLabels,
+        labelText: f.label || `${i + 1}`,
+        borderColor: '#94a3b8'
+      }));
+
+      choices.forEach((choice, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+
+        let cardCls = 'relative rounded-xl border-2 p-2.5 flex flex-col items-center gap-1.5 bg-white transition hover:border-indigo-400 hover:shadow-sm focus:outline-none ';
+        if (state.answered) {
+          if (choice.isCorrect) {
+            cardCls += 'border-emerald-500 bg-emerald-50/60 shadow-sm';
+          } else if (state.selectedChoiceIdx === idx) {
+            cardCls += 'border-rose-500 bg-rose-50/60';
+          } else {
+            cardCls += 'border-slate-200 opacity-75';
+          }
+        } else if (state.selectedChoiceIdx === idx) {
+          cardCls += 'border-indigo-600 bg-indigo-50/50 ring-2 ring-indigo-200';
+        } else {
+          cardCls += 'border-slate-200';
+        }
+        btn.className = cardCls;
+
+        // Top badge row
+        const badgeRow = document.createElement('div');
+        badgeRow.className = 'w-full flex items-center justify-between text-[11px] font-bold';
+        badgeRow.innerHTML = `<span class="px-2 py-0.5 rounded-md ${
+          state.answered && choice.isCorrect ? 'bg-emerald-600 text-white'
+            : state.answered && state.selectedChoiceIdx === idx ? 'bg-rose-600 text-white'
+            : state.selectedChoiceIdx === idx ? 'bg-indigo-600 text-white'
+            : 'bg-slate-100 text-slate-700'
+        }">${letters[idx]}</span>`;
+        if (state.answered && choice.isCorrect) {
+          badgeRow.innerHTML += `<span class="text-emerald-700">✓ เฉลย</span>`;
+        } else if (state.answered && !choice.isCorrect && choice.trapTag) {
+          badgeRow.innerHTML += `<span class="text-[10px] text-rose-600 font-semibold truncate max-w-[82px]">${choice.trapTag}</span>`;
+        }
+        btn.appendChild(badgeRow);
+
+        const c = document.createElement('canvas');
+        c.width = 160;
+        c.height = 160;
+        c.className = 'w-24 h-24 sm:w-28 sm:h-28 block';
+        drawIsometricCubeOnCanvas(c, faceCanvases, choice.spec);
+        btn.appendChild(c);
+
+        btn.addEventListener('click', () => {
+          if (state.answered) return;
+          state.selectedChoiceIdx = idx;
+          renderChoicesGrid();
+        });
+        grid.appendChild(btn);
+      });
+    }
+
+    function loadQuestion(idx) {
+      state.currentQIdx = Math.max(0, Math.min(QUESTIONS.length - 1, idx));
+      state.selectedChoiceIdx = null;
+      state.answered = false;
+      isAutoPlaying = false;
+      syncPlayIcons();
+
+      const q = QUESTIONS[state.currentQIdx];
+      state.activeQuizChoices = generateChoicesForQuestion(q);
+
+      document.getElementById('stageTitleText').textContent = q.title;
+      document.getElementById('qTitle').textContent = q.title;
+      const diffBadge = document.getElementById('qDiffBadge');
+      diffBadge.textContent = q.difficulty;
+      diffBadge.className = `px-2 py-0.5 rounded-full text-[11px] font-bold shrink-0 ${q.diffClass}`;
+      document.getElementById('qSource').textContent = q.source;
+      document.getElementById('qPrompt').textContent = q.prompt;
+
+      document.getElementById('explanationBox').classList.add('hidden');
+      document.getElementById('btnCheckAnswer').disabled = false;
+      document.getElementById('btnCheckAnswer').classList.remove('opacity-50', 'cursor-not-allowed');
+
+      // Start flat in Quiz mode so students read the net cleanly
+      foldTarget = 0;
+      useCustomCubeQuat = false;
+      targetCamYaw = 0.14;
+      targetCamPitch = 0.12;
+      targetCamDist = 6.2;
+      isCamLerping = true;
+
+      build3DNet(q.cells, q.rootIdx, q.faces, {
+        showOpposite: state.showOpposite,
+        showLabels: state.showLabels
+      });
+      renderNet2DInto(document.getElementById('quizNet2D'), q.cells, q.faces, state.activeQuizChoices.topo, {
+        showOpposite: state.showOpposite,
+        showLabels: state.showLabels,
+        tileSize: q.cells.some(c => c[1] >= 4) ? 40 : 46
+      });
+      renderQuestionPills();
+      renderChoicesGrid();
+      updateOppositeLegend();
+      updateExamLockOverlay();
+    }
+
+    function checkAnswer() {
+      if (state.selectedChoiceIdx === null) {
+        showToast('กรุณาเลือกคำตอบ (ก–ง) ก่อนกดตรวจครับ!');
+        return;
+      }
+      state.answered = true;
+      const q = QUESTIONS[state.currentQIdx];
+      const { choices } = state.activeQuizChoices;
+      const picked = choices[state.selectedChoiceIdx];
+      const letters = ['ก', 'ข', 'ค', 'ง'];
+      const correctIdx = choices.findIndex(c => c.isCorrect);
+
+      if (picked.isCorrect) {
+        state.solvedMap[q.id] = true;
+        showToast(`เก่งมาก! ข้อ ${letters[correctIdx]} ถูกต้อง 🎉`);
+      } else {
+        showToast(`ยังไม่ถูกครับ · เฉลยคือข้อ ${letters[correctIdx]}`);
+      }
+
+      const expBox = document.getElementById('explanationBox');
+      const expHeader = document.getElementById('explainHeader');
+      const expBody = document.getElementById('explainBody');
+      const trapDiv = document.getElementById('trapBreakdown');
+
+      expBox.className = `rounded-xl border p-3.5 space-y-2.5 ${
+        picked.isCorrect ? 'bg-emerald-50 border-emerald-200' : 'bg-rose-50 border-rose-200'
+      }`;
+      expHeader.className = `text-xs sm:text-sm font-extrabold ${picked.isCorrect ? 'text-emerald-800' : 'text-rose-800'}`;
+      expHeader.textContent = picked.isCorrect
+        ? `✓ ยอดเยี่ยม! ตอบถูก (ข้อ ${letters[correctIdx]})`
+        : `✗ ตอบผิด — คำตอบที่ถูกคือข้อ ${letters[correctIdx]}`;
+      expBody.textContent = q.summary;
+
+      trapDiv.innerHTML = '';
+      choices.forEach((c, i) => {
+        const row = document.createElement('div');
+        row.className = 'text-[11px] leading-snug text-slate-700';
+        row.innerHTML = `<span class="font-bold ${c.isCorrect ? 'text-emerald-700' : 'text-rose-700'}">ข้อ ${letters[i]}:</span> ${c.reason}`;
+        trapDiv.appendChild(row);
+      });
+
+      document.getElementById('btnCheckAnswer').disabled = true;
+      document.getElementById('btnCheckAnswer').classList.add('opacity-50', 'cursor-not-allowed');
+
+      renderQuestionPills();
+      renderChoicesGrid();
+      updateExamLockOverlay();
+      foldAndAlignToAnswer();
+    }
+
+    function foldAndAlignToAnswer() {
+      if (state.mode === 'quiz' && state.examLockMode && !state.answered) {
+        showToast('ตอบคำถามก่อนแล้วระบบจะเฉลย 3D ให้ครับ!');
+        return;
+      }
+      isAutoPlaying = false;
+      syncPlayIcons();
+      foldTarget = 1;
+      const tv = (state.activeQuizChoices && state.activeQuizChoices.resolvedView) || QUESTIONS[state.currentQIdx].targetView;
+      alignCubeToCorner(tv.top, tv.left, tv.right);
+    }
+
+    function createRandomHardQuestion() {
+      const hardPresetPool = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 9, 10, 8, 6];
+      const pIdx = hardPresetPool[Math.floor(Math.random() * hardPresetPool.length)];
+      const preset = NET_PRESETS[pIdx];
+
+      const symPool = [...ASYM_SYMBOL_IDS].sort(() => Math.random() - 0.5).slice(0, 6);
+      const useWhiteOnly = Math.random() < 0.45;
+      const pastelPool = ['#ffffff', '#eef2ff', '#ecfdf5', '#fef9c3', '#fff7ed', '#f1f5f9'];
+      const faces = symPool.map((sid, i) => ({
+        symbol: sid,
+        rot: [0, 90, 180, 270][Math.floor(Math.random() * 4)],
+        flipX: false,
+        flipY: false,
+        bg: useWhiteOnly ? '#ffffff' : pastelPool[i % pastelPool.length],
+        label: `${i + 1}`
+      }));
+
+      const topo = solveNetTopology(preset.cells, preset.rootIdx);
+      const corners = getAllValidCorners(topo);
+      if (!corners.length) {
+        showToast('ไม่พบมุมมอง 3D สำหรับแผ่นคลี่นี้');
+        return;
+      }
+      const chosenCorner = corners[Math.floor(Math.random() * corners.length)];
+      const trapPool = ['mirrorLR', 'flipFaceTop', 'flipFaceLeft', 'flipFaceRight', 'rotTop90', 'rotTop180', 'rotLeft90', 'rotLeft180', 'rotRight90', 'rotRight180', 'oppositeBottom', 'oppositeLeft'];
+      const trapPlan = [...trapPool].sort(() => Math.random() - 0.5).slice(0, 3);
+
+      const newId = QUESTIONS.length + 1;
+      QUESTIONS.push({
+        id: newId,
+        title: `ข้อ ${newId} · สุ่มโหด (${preset.name.replace(/^\d+\.\s*/, '')})`,
+        source: `สุ่มโจทย์โหดไม่จำกัด · ${useWhiteOnly ? 'สีขาวล้วนระดับปราบเซียน' : 'สุ่มหมุน 4 ทิศ'}`,
+        difficulty: 'สุ่มโหด',
+        diffClass: 'bg-rose-600 text-white',
+        prompt: `ข้อสอบสุ่มระดับยาก! แผ่นคลี่ ${preset.name.replace(/^\d+\.\s*/, '')} พับตามเส้นประแล้วได้กล่องข้อใด?`,
+        cells: preset.cells,
+        rootIdx: preset.rootIdx,
+        faces,
+        targetView: chosenCorner,
+        trapPlan,
+        shuffleSeed: Math.floor(Math.random() * 100000),
+        summary: `เฉลยจากเวกเตอร์ 3D จริง! กดดู “สีคู่ตรงข้าม” หรือปุ่ม “พับเทียบมุมเฉลย” เพื่อเช็กจุดหมุนและกับดักสะท้อนกระจกทั้ง 3 ช้อยส์หลอกได้เลยครับ`
+      });
+
+      state.quizFilter = 'all';
+      syncQuizFilterButtons();
+      loadQuestion(QUESTIONS.length - 1);
+      showToast(`🎲 สร้างข้อ ${newId} แบบสุ่มโหดเรียบร้อย!`);
+    }
+
+    function createChallengeFromSandbox() {
+      const firstFace = state.sandboxFaces[0];
+      const allSameFace = state.sandboxFaces.every(f =>
+        !f.customCanvas && !firstFace.customCanvas &&
+        f.symbol === firstFace.symbol &&
+        f.bg === firstFace.bg
+      );
+      if (allSameFace) {
+        showToast('กรุณาใส่ลายหรือสีอย่างน้อย 2 แบบก่อนแปลงเป็นโจทย์ครับ!');
+        return;
+      }
+
+      const preset = NET_PRESETS[state.sandboxPresetIdx];
+      const topo = solveNetTopology(preset.cells, preset.rootIdx);
+      const corners = getAllValidCorners(topo);
+      if (!corners.length) {
+        showToast('ไม่พบมุมมอง 3D สำหรับแผ่นคลี่นี้');
+        return;
+      }
+      const chosenCorner = corners[state.sandboxAngleIdx % corners.length];
+
+      const clonedFaces = state.sandboxFaces.map((f, i) => {
+        let cc = null;
+        if (f.customCanvas) {
+          cc = document.createElement('canvas');
+          cc.width = f.customCanvas.width;
+          cc.height = f.customCanvas.height;
+          cc.getContext('2d').drawImage(f.customCanvas, 0, 0);
+        }
+        return {
+          symbol: f.symbol,
+          rot: f.rot || 0,
+          flipX: !!f.flipX,
+          flipY: !!f.flipY,
+          bg: f.bg || '#ffffff',
+          label: f.label || `${i + 1}`,
+          customCanvas: cc
+        };
+      });
+
+      const newId = QUESTIONS.length + 1;
+      QUESTIONS.push({
+        id: newId,
+        title: `ข้อ ${newId} · กล่องที่คุณสร้างเอง`,
+        source: `สร้างจากโหมดสร้างกล่องเอง · ${preset.name}`,
+        difficulty: 'กล่องของคุณ',
+        diffClass: 'bg-emerald-600 text-white',
+        prompt: 'ลองทายคำตอบจากกล่องที่คุณสร้างเอง! ข้อใดคือภาพลูกบาศก์ที่พับได้จริง?',
+        cells: preset.cells,
+        rootIdx: preset.rootIdx,
+        faces: clonedFaces,
+        targetView: chosenCorner,
+        trapPlan: ['mirrorLR', 'rotTop90', 'oppositeBottom'],
+        shuffleSeed: Math.floor(Math.random() * 100000),
+        summary: 'นี่คือข้อสอบที่สร้างสดๆ จากกล่องในโหมดสร้างกล่องเองของคุณ! ลองกด “พับเทียบมุมเฉลย” เพื่อเทียบกับลายที่คุณวางไว้ได้เลย'
+      });
+
+      state.quizFilter = 'all';
+      syncQuizFilterButtons();
+      setMode('quiz');
+      loadQuestion(QUESTIONS.length - 1);
+      showToast('🎯 แปลงกล่องของคุณเป็นข้อสอบ 4 ตัวเลือกแล้ว!');
+    }
+
+    // =========================================================================
+    // 11. SANDBOX MODE CONTROLLER (11 NETS + 44 SYMBOLS + FREEHAND DRAW)
+    // =========================================================================
+    function renderSymbolGrid() {
+      const sg = document.getElementById('symbolGrid');
+      sg.innerHTML = '';
+      const activeSym = state.sandboxFaces[state.sandboxSelectedFace];
+
+      SYMBOLS.forEach(sym => {
+        if (state.sandboxSymbolCat !== 'all' && sym.cat !== state.sandboxSymbolCat) return;
+        const isCurrent = !activeSym.customCanvas && activeSym.symbol === sym.id;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.title = sym.label;
+        btn.className = `aspect-square rounded-lg border-2 p-1 flex items-center justify-center transition ${
+          isCurrent
+            ? 'border-indigo-600 bg-indigo-50 shadow-sm ring-1 ring-indigo-300'
+            : 'border-slate-200 bg-white hover:border-indigo-400 hover:bg-indigo-50/50'
+        }`;
+        const c = document.createElement('canvas');
+        c.width = 48; c.height = 48;
+        c.className = 'w-full h-full';
+        const ctx = c.getContext('2d');
+        ctx._faceBg = '#ffffff';
+        sym.draw(ctx, 48);
+        btn.appendChild(c);
+        btn.addEventListener('click', () => {
+          const f = state.sandboxFaces[state.sandboxSelectedFace];
+          f.symbol = sym.id;
+          f.customCanvas = null;
+          syncSandboxUpdates();
+        });
+        sg.appendChild(btn);
+      });
+    }
+
+    function renderSandboxNet2D() {
+      const preset = NET_PRESETS[state.sandboxPresetIdx];
+      const topo = solveNetTopology(preset.cells, preset.rootIdx);
+      document.getElementById('activeFaceLabel').textContent = `หน้า ${state.sandboxSelectedFace + 1}`;
+      renderNet2DInto(document.getElementById('sandboxNet2D'), preset.cells, state.sandboxFaces, topo, {
+        interactive: true,
+        selectedFaceIdx: state.sandboxSelectedFace,
+        showOpposite: state.showOpposite,
+        showLabels: state.showLabels,
+        tileSize: preset.cells.some(c => c[1] >= 4) ? 40 : 46,
+        onSelectFace: (idx) => {
+          state.sandboxSelectedFace = idx;
+          if (state.sandboxEditorTab === 'draw') loadDrawPadFromActiveFace();
+          syncSandboxUpdates();
+        }
+      });
+    }
+
+    function updateSandboxIsoPreview() {
+      const preset = NET_PRESETS[state.sandboxPresetIdx];
+      const topo = solveNetTopology(preset.cells, preset.rootIdx);
+      const corners = getAllValidCorners(topo);
+      if (!corners.length) return;
+      const idx = state.sandboxAngleIdx % corners.length;
+      const c = corners[idx];
+      const angleEl = document.getElementById('sandboxAngleText');
+      if (angleEl) angleEl.textContent = `มุมที่ ${idx + 1}/${corners.length}`;
+      const spec = buildViewOrientation(topo, c.top, c.left, c.right);
+      const faceCanvases = state.sandboxFaces.map((f, i) => renderFaceCanvas(f, {
+        res: 180,
+        showLabel: state.showLabels,
+        labelText: f.label || `${i + 1}`,
+        borderColor: '#94a3b8'
+      }));
+      drawIsometricCubeOnCanvas(document.getElementById('sandboxIsoPreview'), faceCanvases, spec);
+    }
+
+    function syncColorSwatchUI() {
+      const activeBg = (state.sandboxFaces[state.sandboxSelectedFace]?.bg || '#ffffff').toLowerCase();
+      document.querySelectorAll('.color-swatch-btn').forEach(btn => {
+        const active = (btn.dataset.bg || '').toLowerCase() === activeBg;
+        btn.classList.toggle('ring-2', active);
+        btn.classList.toggle('ring-offset-1', active);
+        btn.classList.toggle('ring-indigo-600', active);
+        btn.classList.toggle('border-indigo-600', active);
+        btn.classList.toggle('border-slate-300', !active);
+      });
+    }
+
+    function syncSandboxUpdates() {
+      const f = state.sandboxFaces[state.sandboxSelectedFace];
+      const symNameEl = document.getElementById('activeFaceSymName');
+      if (symNameEl) {
+        symNameEl.textContent = f.customCanvas ? 'ลายวาดเอง' : (SYMBOL_MAP[f.symbol]?.label || '');
+      }
+      renderSymbolGrid();
+      syncColorSwatchUI();
+      refreshFaceTextures(state.sandboxFaces, {
+        showOpposite: state.showOpposite,
+        showLabels: state.showLabels,
+        selectedFaceIdx: state.sandboxSelectedFace
+      });
+      renderSandboxNet2D();
+      updateSandboxIsoPreview();
+    }
+
+    function switchEditorTab(tab) {
+      state.sandboxEditorTab = tab;
+      const isSym = tab === 'symbol';
+      document.getElementById('symbolPaletteArea').classList.toggle('hidden', !isSym);
+      document.getElementById('drawPadArea').classList.toggle('hidden', isSym);
+      document.getElementById('drawPadArea').classList.toggle('flex', !isSym);
+      document.getElementById('editorTabSymbol').className = `px-3 py-1 rounded-lg text-xs font-bold transition ${
+        isSym ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+      }`;
+      document.getElementById('editorTabDraw').className = `px-3 py-1 rounded-lg text-xs font-bold transition ${
+        !isSym ? 'bg-indigo-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+      }`;
+      if (!isSym) loadDrawPadFromActiveFace();
+    }
+
+    function loadDrawPadFromActiveFace() {
+      const pad = document.getElementById('drawPadCanvas');
+      const ctx = pad.getContext('2d');
+      ctx.clearRect(0, 0, pad.width, pad.height);
+      const f = state.sandboxFaces[state.sandboxSelectedFace];
+      if (f.customCanvas) {
+        ctx.drawImage(f.customCanvas, 0, 0, pad.width, pad.height);
+      }
+    }
+
+    function commitDrawPadToFace() {
+      const pad = document.getElementById('drawPadCanvas');
+      const f = state.sandboxFaces[state.sandboxSelectedFace];
+      const snapshot = document.createElement('canvas');
+      snapshot.width = pad.width;
+      snapshot.height = pad.height;
+      snapshot.getContext('2d').drawImage(pad, 0, 0);
+      f.customCanvas = snapshot;
+      syncSandboxUpdates();
+    }
+
+    // Freehand drawing mini canvas controls
+    let brushColor = '#0f172a';
+    let brushSize = 12;
+    let isEraser = false;
+    let isDrawing = false;
+
+    function syncBrushUI() {
+      const mapping = [
+        { id: 'btnBrushBlack',  active: !isEraser && brushColor === '#0f172a' },
+        { id: 'btnBrushIndigo', active: !isEraser && brushColor === '#4f46e5' },
+        { id: 'btnBrushRed',    active: !isEraser && brushColor === '#e11d48' },
+        { id: 'btnBrushTeal',   active: !isEraser && brushColor === '#0d9488' },
+        { id: 'btnBrushEraser', active: isEraser }
+      ];
+      mapping.forEach(({ id, active }) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.classList.toggle('ring-2', active);
+        el.classList.toggle('ring-offset-1', active);
+        el.classList.toggle('ring-indigo-500', active);
+        el.classList.toggle('scale-105', active);
+      });
+    }
+
+    function initDrawPad() {
+      const pad = document.getElementById('drawPadCanvas');
+      const ctx = pad.getContext('2d');
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+
+      const getPos = (e) => {
+        const rect = pad.getBoundingClientRect();
+        const pt = (e.touches && e.touches.length > 0) ? e.touches[0] : e;
+        return {
+          x: ((pt.clientX - rect.left) / rect.width) * pad.width,
+          y: ((pt.clientY - rect.top) / rect.height) * pad.height
+        };
+      };
+
+      const start = (e) => {
+        if (isDrawing) return;
+        e.preventDefault();
+        isDrawing = true;
+        const p = getPos(e);
+        ctx.save();
+        ctx.globalCompositeOperation = isEraser ? 'destination-out' : 'source-over';
+        ctx.strokeStyle = isEraser ? 'rgba(0,0,0,1)' : brushColor;
+        ctx.lineWidth = isEraser ? brushSize * 1.6 : brushSize;
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+        ctx.lineTo(p.x + 0.01, p.y);
+        ctx.stroke();
+      };
+      const move = (e) => {
+        if (!isDrawing) return;
+        e.preventDefault();
+        const p = getPos(e);
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+      };
+      const end = () => {
+        if (!isDrawing) return;
+        isDrawing = false;
+        ctx.restore();
+        commitDrawPadToFace();
+      };
+
+      pad.addEventListener('mousedown', start);
+      pad.addEventListener('mousemove', move);
+      window.addEventListener('mouseup', end);
+      pad.addEventListener('touchstart', start, { passive: false });
+      pad.addEventListener('touchmove', move, { passive: false });
+      window.addEventListener('touchend', end);
+      window.addEventListener('touchcancel', end);
+
+      document.getElementById('btnBrushBlack').addEventListener('click', () => { brushColor = '#0f172a'; isEraser = false; syncBrushUI(); });
+      document.getElementById('btnBrushIndigo').addEventListener('click', () => { brushColor = '#4f46e5'; isEraser = false; syncBrushUI(); });
+      document.getElementById('btnBrushRed').addEventListener('click', () => { brushColor = '#e11d48'; isEraser = false; syncBrushUI(); });
+      document.getElementById('btnBrushTeal').addEventListener('click', () => { brushColor = '#0d9488'; isEraser = false; syncBrushUI(); });
+      document.getElementById('btnBrushEraser').addEventListener('click', () => { isEraser = true; syncBrushUI(); showToast('เปิดโหมดยางลบแล้ว'); });
+      document.getElementById('btnClearDraw').addEventListener('click', () => {
+        ctx.clearRect(0, 0, pad.width, pad.height);
+        state.sandboxFaces[state.sandboxSelectedFace].customCanvas = null;
+        state.sandboxFaces[state.sandboxSelectedFace].symbol = 'blank';
+        syncSandboxUpdates();
+      });
+
+      document.querySelectorAll('.brush-size-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          brushSize = Number(btn.dataset.bsize) || 12;
+          document.querySelectorAll('.brush-size-btn').forEach(b => {
+            const active = Number(b.dataset.bsize) === brushSize;
+            b.className = `brush-size-btn px-2 py-0.5 rounded-md border font-bold ${
+              active ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-200 bg-white text-slate-700'
+            }`;
+          });
+        });
+      });
+
+      syncBrushUI();
+    }
+
+    function initSandboxControls() {
+      const sel = document.getElementById('netPresetSelect');
+      sel.innerHTML = '';
+      NET_PRESETS.forEach((p, idx) => {
+        const opt = document.createElement('option');
+        opt.value = idx;
+        opt.textContent = p.name;
+        sel.appendChild(opt);
+      });
+
+      sel.addEventListener('change', (e) => {
+        state.sandboxPresetIdx = parseInt(e.target.value, 10) || 0;
+        state.sandboxAngleIdx = 0;
+        const preset = NET_PRESETS[state.sandboxPresetIdx];
+        document.getElementById('stageTitleText').textContent = `ทดลอง: ${preset.name}`;
+        useCustomCubeQuat = false;
+        build3DNet(preset.cells, preset.rootIdx, state.sandboxFaces, {
+          showOpposite: state.showOpposite,
+          showLabels: state.showLabels,
+          selectedFaceIdx: state.sandboxSelectedFace
+        });
+        renderSandboxNet2D();
+        updateSandboxIsoPreview();
+        updateOppositeLegend();
+      });
+
+      document.querySelectorAll('.sym-cat-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.sandboxSymbolCat = btn.dataset.cat;
+          document.querySelectorAll('.sym-cat-btn').forEach(b => {
+            const active = b.dataset.cat === state.sandboxSymbolCat;
+            b.className = `sym-cat-btn px-2 py-0.5 rounded-md text-[11px] font-bold transition ${
+              active ? 'bg-slate-900 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+            }`;
+          });
+          renderSymbolGrid();
+        });
+      });
+
+      renderSymbolGrid();
+
+      const cs = document.getElementById('colorSwatches');
+      cs.innerHTML = '';
+      FACE_COLORS.forEach(hex => {
+        const sw = document.createElement('button');
+        sw.type = 'button';
+        sw.dataset.bg = hex;
+        sw.title = `สีพื้น ${hex}`;
+        sw.className = 'color-swatch-btn w-6 h-6 rounded-full border-2 border-slate-300 hover:scale-110 transition';
+        sw.style.backgroundColor = hex;
+        sw.addEventListener('click', () => {
+          state.sandboxFaces[state.sandboxSelectedFace].bg = hex;
+          syncSandboxUpdates();
+        });
+        cs.appendChild(sw);
+      });
+      syncColorSwatchUI();
+
+      // Quick Sandbox buttons
+      document.getElementById('btnSandboxRandom').addEventListener('click', () => {
+        const symPool = [...ASYM_SYMBOL_IDS].sort(() => Math.random() - 0.5).slice(0, 6);
+        const pastel = ['#ffffff', '#eef2ff', '#ecfdf5', '#fef9c3', '#fff7ed', '#f1f5f9'];
+        state.sandboxFaces.forEach((f, i) => {
+          f.symbol = symPool[i];
+          f.customCanvas = null;
+          f.rot = [0, 90, 180, 270][Math.floor(Math.random() * 4)];
+          f.flipX = false;
+          f.flipY = false;
+          f.bg = pastel[Math.floor(Math.random() * pastel.length)];
+          f.label = `${i + 1}`;
+        });
+        syncSandboxUpdates();
+        showToast('🎲 สุ่มลายใหม่ทั้ง 6 หน้าแล้ว!');
+      });
+
+      document.getElementById('btnSandboxNumbers').addEventListener('click', () => {
+        state.sandboxFaces.forEach((f, i) => {
+          const c = document.createElement('canvas');
+          c.width = 220; c.height = 220;
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = '#0f172a';
+          ctx.font = '800 132px "Plus Jakarta Sans", sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(String(i + 1), 110, 114);
+          ctx.fillRect(68, 174, 84, 14);
+          f.customCanvas = c;
+          f.rot = 0; f.flipX = false; f.flipY = false;
+          f.bg = FACE_COLORS[i % FACE_COLORS.length];
+        });
+        if (state.sandboxEditorTab === 'draw') loadDrawPadFromActiveFace();
+        syncSandboxUpdates();
+        showToast('ใส่ตัวเลข 1–6 (มีขีดฐาน) เรียบร้อย!');
+      });
+
+      document.getElementById('btnSandboxClearAll').addEventListener('click', () => {
+        state.sandboxFaces.forEach(f => {
+          f.symbol = 'blank';
+          f.customCanvas = null;
+          f.rot = 0; f.flipX = false; f.flipY = false;
+          f.bg = '#ffffff';
+        });
+        if (state.sandboxEditorTab === 'draw') loadDrawPadFromActiveFace();
+        syncSandboxUpdates();
+        showToast('ล้างลายทั้ง 6 หน้าเรียบร้อย');
+      });
+
+      document.getElementById('btnSandboxChallenge').addEventListener('click', createChallengeFromSandbox);
+
+      // Rotate & Flip controls per face (D4 conjugation keeps flip aligned with screen after 90°/270°)
+      document.getElementById('btnRotateFace').addEventListener('click', () => {
+        const f = state.sandboxFaces[state.sandboxSelectedFace];
+        f.rot = ((f.rot || 0) + 90) % 360;
+        syncSandboxUpdates();
+      });
+      document.getElementById('btnFlipFaceX').addEventListener('click', () => {
+        const f = state.sandboxFaces[state.sandboxSelectedFace];
+        if (((f.rot || 0) % 180) === 90) {
+          f.flipY = !f.flipY;
+        } else {
+          f.flipX = !f.flipX;
+        }
+        syncSandboxUpdates();
+        showToast(`กลับด้านซ้าย–ขวาหน้า ${state.sandboxSelectedFace + 1} แล้ว`);
+      });
+      document.getElementById('btnFlipFaceY').addEventListener('click', () => {
+        const f = state.sandboxFaces[state.sandboxSelectedFace];
+        if (((f.rot || 0) % 180) === 90) {
+          f.flipX = !f.flipX;
+        } else {
+          f.flipY = !f.flipY;
+        }
+        syncSandboxUpdates();
+        showToast(`กลับด้านบน–ล่างหน้า ${state.sandboxSelectedFace + 1} แล้ว`);
+      });
+
+      document.getElementById('editorTabSymbol').addEventListener('click', () => switchEditorTab('symbol'));
+      document.getElementById('editorTabDraw').addEventListener('click', () => switchEditorTab('draw'));
+
+      document.getElementById('btnCyclePreviewAngle').addEventListener('click', () => {
+        if (!currentTopo) return;
+        const corners = getAllValidCorners(currentTopo);
+        if (!corners.length) return;
+        state.sandboxAngleIdx = (state.sandboxAngleIdx + 1) % corners.length;
+        updateSandboxIsoPreview();
+        const c = corners[state.sandboxAngleIdx];
+        if (foldTarget > 0.5) alignCubeToCorner(c.top, c.left, c.right);
+      });
+
+      initDrawPad();
+    }
+
+    // =========================================================================
+    // 12. MODE SWITCHING & EVENT BINDINGS
+    // =========================================================================
+    function setMode(mode) {
+      state.mode = mode;
+
+      // Update active tab styles
+      const tabIds = { quiz: 'tabQuiz', sandbox: 'tabSandbox', guide: 'tabGuide' };
+      Object.entries(tabIds).forEach(([key, id]) => {
+        const btn = document.getElementById(id);
+        const active = key === mode;
+        btn.className = `mode-tab whitespace-nowrap inline-flex items-center gap-1 px-2.5 sm:px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-semibold transition-all ${
+          active ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'
+        }`;
+      });
+
+      document.getElementById('panelQuiz').classList.toggle('hidden', mode !== 'quiz');
+      document.getElementById('panelQuiz').classList.toggle('flex', mode === 'quiz');
+      document.getElementById('panelSandbox').classList.toggle('hidden', mode !== 'sandbox');
+      document.getElementById('panelSandbox').classList.toggle('flex', mode === 'sandbox');
+      document.getElementById('panelGuide').classList.toggle('hidden', mode !== 'guide');
+      document.getElementById('panelGuide').classList.toggle('flex', mode === 'guide');
+
+      if (mode === 'sandbox') {
+        const preset = NET_PRESETS[state.sandboxPresetIdx];
+        document.getElementById('stageTitleText').textContent = `ทดลอง: ${preset.name}`;
+        useCustomCubeQuat = false;
+        build3DNet(preset.cells, preset.rootIdx, state.sandboxFaces, {
+          showOpposite: state.showOpposite,
+          showLabels: state.showLabels,
+          selectedFaceIdx: state.sandboxSelectedFace
+        });
+        syncSandboxUpdates();
+        updateOppositeLegend();
+      } else if (mode === 'quiz') {
+        const q = QUESTIONS[state.currentQIdx];
+        document.getElementById('stageTitleText').textContent = q.title;
+        build3DNet(q.cells, q.rootIdx, q.faces, {
+          showOpposite: state.showOpposite,
+          showLabels: state.showLabels
+        });
+        updateOppositeLegend();
+      }
+      updateExamLockOverlay();
+    }
+
+    function bindGlobalControls() {
+      // Mode tabs
+      document.getElementById('tabQuiz').addEventListener('click', () => setMode('quiz'));
+      document.getElementById('tabSandbox').addEventListener('click', () => setMode('sandbox'));
+      document.getElementById('tabGuide').addEventListener('click', () => setMode('guide'));
+
+      // 3D Fold controls
+      const slider = document.getElementById('foldSlider');
+      slider.addEventListener('input', (e) => {
+        isAutoPlaying = false;
+        syncPlayIcons();
+        foldTarget = Number(e.target.value) / 100;
+        foldCurrent = foldTarget;
+        applyFoldPose(foldCurrent);
+        syncFoldUI(foldCurrent);
+      });
+      document.getElementById('btnUnfold').addEventListener('click', () => {
+        isAutoPlaying = false;
+        syncPlayIcons();
+        foldTarget = 0;
+        useCustomCubeQuat = false;
+        targetCamYaw = 0.14;
+        targetCamPitch = 0.12;
+        targetCamDist = 6.2;
+        isCamLerping = true;
+      });
+      document.getElementById('btnFold').addEventListener('click', () => {
+        isAutoPlaying = false;
+        syncPlayIcons();
+        foldTarget = 1;
+        targetCamDist = 4.65;
+        if (!useCustomCubeQuat) {
+          targetCamYaw = 0.65;
+          targetCamPitch = 0.52;
+        }
+        isCamLerping = true;
+      });
+      document.getElementById('btnPlayPause').addEventListener('click', () => {
+        isAutoPlaying = !isAutoPlaying;
+        if (isAutoPlaying) {
+          if (foldTarget >= 0.98) autoPlayDir = -1;
+          else if (foldTarget <= 0.02) autoPlayDir = 1;
+        }
+        syncPlayIcons();
+      });
+      document.getElementById('btnResetCam').addEventListener('click', () => {
+        resetCameraView();
+        showToast('รีเซ็ตมุมกล้องแล้ว');
+      });
+
+      // Highlight Opposite Face Pairs
+      document.getElementById('btnToggleOpposite').addEventListener('click', (e) => {
+        state.showOpposite = !state.showOpposite;
+        e.currentTarget.className = `px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${
+          state.showOpposite ? 'border-indigo-600 bg-indigo-600 text-white' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+        }`;
+        if (state.mode === 'sandbox') {
+          syncSandboxUpdates();
+        } else {
+          const q = QUESTIONS[state.currentQIdx];
+          refreshFaceTextures(q.faces, { showOpposite: state.showOpposite, showLabels: state.showLabels });
+          renderNet2DInto(document.getElementById('quizNet2D'), q.cells, q.faces, state.activeQuizChoices.topo, {
+            showOpposite: state.showOpposite,
+            showLabels: state.showLabels,
+            tileSize: q.cells.some(c => c[1] >= 4) ? 40 : 46
+          });
+        }
+        updateOppositeLegend();
+      });
+
+      // Toggle Face Labels
+      document.getElementById('btnToggleLabels').addEventListener('click', (e) => {
+        state.showLabels = !state.showLabels;
+        e.currentTarget.className = `px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${
+          state.showLabels ? 'border-slate-900 bg-slate-900 text-white' : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+        }`;
+        if (state.mode === 'sandbox') {
+          syncSandboxUpdates();
+        } else {
+          const q = QUESTIONS[state.currentQIdx];
+          refreshFaceTextures(q.faces, { showOpposite: state.showOpposite, showLabels: state.showLabels });
+          renderNet2DInto(document.getElementById('quizNet2D'), q.cells, q.faces, state.activeQuizChoices.topo, {
+            showOpposite: state.showOpposite,
+            showLabels: state.showLabels,
+            tileSize: q.cells.some(c => c[1] >= 4) ? 40 : 46
+          });
+          renderChoicesGrid();
+        }
+      });
+
+      // Quiz controls
+      document.getElementById('btnCheckAnswer').addEventListener('click', checkAnswer);
+      document.getElementById('btnExplainFold').addEventListener('click', foldAndAlignToAnswer);
+      document.getElementById('btnNextQuestion').addEventListener('click', () => {
+        const visibleIndices = QUESTIONS
+          .map((q, i) => matchesQuizFilter(q) ? i : -1)
+          .filter(i => i >= 0);
+        if (!visibleIndices.length) return;
+        const pos = visibleIndices.indexOf(state.currentQIdx);
+        const nextIdx = pos >= 0
+          ? visibleIndices[(pos + 1) % visibleIndices.length]
+          : visibleIndices[0];
+        loadQuestion(nextIdx);
+      });
+      document.getElementById('btnRandomHardQ').addEventListener('click', createRandomHardQuestion);
+      document.querySelectorAll('.quiz-filter-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.quizFilter = btn.dataset.filter;
+          syncQuizFilterButtons();
+          renderQuestionPills();
+          if (!matchesQuizFilter(QUESTIONS[state.currentQIdx])) {
+            const firstMatch = QUESTIONS.findIndex(q => matchesQuizFilter(q));
+            if (firstMatch >= 0) loadQuestion(firstMatch);
+          }
+        });
+      });
+
+      document.getElementById('examModeToggle').addEventListener('change', (e) => {
+        state.examLockMode = e.target.checked;
+        updateExamLockOverlay();
+        showToast(state.examLockMode ? 'เปิดโหมดจำลองสนามสอบแล้ว' : 'ปิดโหมดจำลองสนามสอบแล้ว');
+      });
+    }
+
+    // Start app strictly on window load (with font-ready redraw for crisp letters/digits)
+    window.addEventListener('load', () => {
+      initThreeScene();
+      initSandboxControls();
+      bindGlobalControls();
+      loadQuestion(0);
+      requestAnimationFrame(animate);
+
+      if (document.fonts && document.fonts.ready) {
+        document.fonts.ready.then(() => {
+          if (state.mode === 'sandbox') {
+            syncSandboxUpdates();
+          } else {
+            const q = QUESTIONS[state.currentQIdx];
+            refreshFaceTextures(q.faces, { showOpposite: state.showOpposite, showLabels: state.showLabels });
+            renderNet2DInto(document.getElementById('quizNet2D'), q.cells, q.faces, state.activeQuizChoices.topo, {
+              showOpposite: state.showOpposite,
+              showLabels: state.showLabels,
+              tileSize: q.cells.some(c => c[1] >= 4) ? 40 : 46
+            });
+            renderChoicesGrid();
+          }
+        });
+      }
+    });
+  </script>
+</body>
+</html>
