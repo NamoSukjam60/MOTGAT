@@ -200,14 +200,19 @@
     html.dark .text-orange-700,
     html.dark .text-orange-800 { color: #fdba74 !important; }
     html.dark .text-violet-700 { color: #c4b5fd !important; }
+    html.dark .text-cyan-700,
+    html.dark .text-cyan-800 { color: #67e8f9 !important; }
     html.dark .text-sky-700,
     html.dark .text-sky-800 { color: #7dd3fc !important; }
     html.dark .text-purple-800 { color: #e9d5ff !important; }
     html.dark .text-fuchsia-800 { color: #f5d0fe !important; }
     html.dark .bg-indigo-50 { background-color: rgba(79, 70, 229, 0.25) !important; }
+    html.dark .bg-indigo-50\/70 { background-color: rgba(79, 70, 229, 0.20) !important; }
     html.dark .bg-emerald-50 { background-color: rgba(16, 185, 129, 0.20) !important; }
     html.dark .bg-rose-50 { background-color: rgba(244, 63, 94, 0.20) !important; }
     html.dark .bg-violet-50 { background-color: rgba(139, 92, 246, 0.24) !important; }
+    html.dark .bg-cyan-50 { background-color: rgba(6, 182, 212, 0.22) !important; }
+    html.dark .bg-cyan-100 { background-color: rgba(6, 182, 212, 0.26) !important; }
     html.dark .bg-sky-50 { background-color: rgba(14, 165, 233, 0.22) !important; }
     html.dark .bg-amber-50 { background-color: rgba(245, 158, 11, 0.22) !important; }
     html.dark .bg-orange-50 { background-color: rgba(249, 115, 22, 0.22) !important; }
@@ -217,12 +222,14 @@
     html.dark .bg-purple-100 { background-color: rgba(168, 85, 247, 0.24) !important; }
     html.dark .bg-fuchsia-100 { background-color: rgba(217, 70, 239, 0.24) !important; }
     html.dark .bg-sky-100 { background-color: rgba(14, 165, 233, 0.24) !important; }
-    html.dark .border-indigo-100 { border-color: rgba(129, 140, 248, 0.38) !important; }
+    html.dark .border-indigo-100,
+    html.dark .border-indigo-200 { border-color: rgba(129, 140, 248, 0.38) !important; }
     html.dark .border-emerald-100,
     html.dark .border-emerald-200 { border-color: rgba(52, 211, 153, 0.45) !important; }
     html.dark .border-amber-200 { border-color: rgba(251, 191, 36, 0.45) !important; }
     html.dark .border-rose-200 { border-color: rgba(251, 113, 133, 0.45) !important; }
     html.dark .border-violet-200 { border-color: rgba(167, 139, 250, 0.45) !important; }
+    html.dark .border-cyan-200 { border-color: rgba(34, 211, 238, 0.45) !important; }
     html.dark .border-sky-200 { border-color: rgba(56, 189, 248, 0.45) !important; }
     html.dark .hover\:bg-slate-100:hover,
     html.dark .hover\:bg-slate-200:hover,
@@ -237,6 +244,8 @@
     html.dark .box-diff-btn.bg-slate-900,
     html.dark .asm-type-btn.bg-slate-900,
     html.dark .rot-type-btn.bg-slate-900,
+    html.dark .ana-type-btn.bg-slate-900,
+    html.dark .ser-type-btn.bg-slate-900,
     html.dark .sym-cat-btn.bg-slate-900,
     html.dark #btnBrushPen.bg-slate-900,
     html.dark #btnBrushEraser.bg-slate-900 {
@@ -1215,9 +1224,9 @@
     <!-- ========================================================== -->
     <section id="panelTips" class="hidden max-w-4xl mx-auto space-y-4">
       <div class="bg-gradient-to-br from-indigo-600 to-violet-700 rounded-2xl p-5 sm:p-6 text-white shadow-md">
-        <h2 class="text-lg sm:text-xl font-extrabold mb-1.5">คัมภีร์ลัด TGAT2 (92) ความสามารถทางด้านมิติสัมพันธ์</h2>
+        <h2 class="text-lg sm:text-xl font-extrabold mb-1.5">คัมภีร์ลัด TGAT2 (92) ความสามารถทางด้านมิติสัมพันธ์ & เหตุผล</h2>
         <p class="text-xs sm:text-sm text-indigo-100 leading-relaxed">
-          ข้อสอบจริงมี 20 ข้อ แบ่งเป็น 4 หมวดหลัก: พับกล่อง (~5 ข้อ), ประกอบภาพ (~5 ข้อ), หมุนภาพ 3 มิติ (~5 ข้อ) และหาภาพต่าง/ความสัมพันธ์ภาพ (~5 ข้อ) เว็บนี้ครอบคลุมแล้วถึง 15/20 ข้อ! สรุปเทคนิคตัดช้อยส์ไวภายใน 30 วินาที:
+          ครอบคลุมครบทั้ง 6 หมวดยอดฮิตของ TGAT2: พับกล่อง, ประกอบภาพ 3D, หมุนภาพ 3 มิติ, อุปมาอุปไมยภาพ, อนุกรมภาพ และอนุกรมเลข พร้อมสนามจำลองจับเวลาจริง! สรุปเทคนิคตัดช้อยส์ไวภายใน 30 วินาที:
         </p>
       </div>
 
@@ -4649,7 +4658,7 @@
       },
       {
         id: 11, type: 'combo',
-        title: 'ข้อ 11 · ผสม 2 กฎ: จุดเดินมุม + ตัวเลขเหลี่ยมเพิ่ม ★',
+        title: 'ข้อ 11 · ผสม 2 กฎ: จุดเดินมุม + รูปในกลับสี ★',
         source: 'คาดว่าจะออก TGAT2 · Double Tracking',
         difficulty: 'ยากมาก', diffClass: 'bg-purple-100 text-purple-800',
         ruleLabel: 'จุดเดินมุมตามเข็ม +1 มุม AND รูปกลางเปลี่ยนสีขาว↔ดำ',
@@ -4966,7 +4975,7 @@
         title: 'ข้อ 7 · เหลี่ยมเพิ่ม +1 ด้าน พร้อมสลับสีพื้น ★',
         source: 'แนวข้อสอบ TGAT2 · Polygon Growth & Parity',
         difficulty: 'ปานกลาง', diffClass: 'bg-amber-100 text-amber-800',
-        ruleLabel: 'จำนวนเหลี่ยม 3→4→5→6→7 • สีสลับขาว/เทา/ดำ → วนขาว/เทา',
+        ruleLabel: 'จำนวนเหลี่ยม 3→4→5→6→7 • สีสลับขาว ↔ ดำ ทุกเฟรม',
         prompt: 'สังเกตจำนวนด้านและสีเติมของรูปหลายเหลี่ยมในแต่ละเฟรม',
         frames: [
           { kind: 'multiSeries', polySides: 3, polyFill: 'white' },
@@ -6167,12 +6176,14 @@
           btn.addEventListener('click', () => {
             state.selectedChoiceIdx = idx;
             renderBoxChoicesGrid();
+            SoundFX.playClick();
           });
         }
         grid.appendChild(btn);
       });
     }
 
+    /** Loads a Box-Folding question onto the 2D net, choices grid, and 3D folding stage. */
     function loadBoxQuestion(idx) {
       state.currentQIdx = idx;
       state.selectedChoiceIdx = null;
@@ -6191,23 +6202,59 @@
       document.getElementById('quizPrompt').textContent = q.prompt;
       document.getElementById('quizNetType').textContent = NET_DEFS[q.netId].name;
 
+      drawNet2D(document.getElementById('net2dCanvas'), q.netId, q.faces, {
+        showOpposite: state.showOpposite,
+        showLabels: state.showLabels
+      });
+
       document.getElementById('explanationBox').classList.add('hidden');
       const chkBtn = document.getElementById('btnCheckAnswer');
       chkBtn.disabled = false;
       chkBtn.classList.remove('opacity-50', 'cursor-not-allowed');
 
-      drawNet2D(document.getElementById('net2dCanvas'), q.netId, q.faces, {
-        showOpposite: state.showOpposite,
-        showLabels: state.showLabels
-      });
       renderQuestionPills();
       renderBoxChoicesGrid();
       renderBoxScore();
 
       if (state.mode === 'quiz') {
+        useCustomCubeQuat = false;
+        if (targetCubeQuat) targetCubeQuat.identity();
+        foldProgress = 1;
+        foldTarget = 1;
+        document.getElementById('foldSlider').value = '100';
         rebuildCube3D(q.netId, q.faces);
+        resetCameraView();
         updateExamLockOverlay();
       }
+    }
+
+    /** Smoothly folds the 3D cube and rotates it to match the exact isometric target view. */
+    function alignCubeToTargetView(netId, view) {
+      const v = resolveValidView(netId, view);
+      const meta = NET_META[netId];
+      const nR = meta.basis[v.right].n;
+      const nT = meta.basis[v.top].n;
+      const nL = meta.basis[v.left].n;
+
+      if (targetCubeQuat && typeof THREE !== 'undefined') {
+        const m = new THREE.Matrix4().set(
+          nR[0], nR[1], nR[2], 0,
+          nT[0], nT[1], nT[2], 0,
+          nL[0], nL[1], nL[2], 0,
+          0,     0,     0,     1
+        );
+        targetCubeQuat.setFromRotationMatrix(m);
+        useCustomCubeQuat = true;
+      }
+
+      isAutoPlaying = false;
+      syncPlayIcons();
+      foldTarget = 1;
+      document.getElementById('foldSlider').value = '100';
+      targetCamYaw = Math.PI / 4;
+      targetCamPitch = Math.atan(1 / Math.SQRT2);
+      targetCamDist = 4.65;
+      isCamLerping = true;
     }
 
     function checkBoxAnswer() {
@@ -6218,9 +6265,11 @@
       }
       state.answered = true;
       const q = QUESTIONS[state.currentQIdx];
+      const choices = state.currentChoices;
+      const picked = choices[state.selectedChoiceIdx];
       const labels = ['ก', 'ข', 'ค', 'ง'];
-      const picked = state.currentChoices[state.selectedChoiceIdx];
-      const correctIdx = state.currentChoices.findIndex(c => c.isCorrect);
+      const correctIdx = choices.findIndex(c => c.isCorrect);
+
       state.answeredMap[q.id] = { correct: picked.isCorrect };
       renderBoxScore();
 
@@ -6228,6 +6277,7 @@
       const expH = document.getElementById('explainHeader');
       const expB = document.getElementById('explainBody');
       const trap = document.getElementById('trapBreakdown');
+
       expBox.className = `rounded-xl border p-3.5 space-y-2 ${picked.isCorrect ? 'bg-emerald-50 border-emerald-200' : 'bg-rose-50 border-rose-200'}`;
       expH.className = `text-xs sm:text-sm font-extrabold ${picked.isCorrect ? 'text-emerald-800' : 'text-rose-800'}`;
       expH.textContent = picked.isCorrect
@@ -6236,7 +6286,7 @@
       expB.textContent = q.summary;
 
       trap.innerHTML = '';
-      state.currentChoices.forEach((c, i) => {
+      choices.forEach((c, i) => {
         const div = document.createElement('div');
         div.className = 'text-[11px] leading-snug text-slate-700';
         div.innerHTML = `<span class="font-bold ${c.isCorrect ? 'text-emerald-700' : 'text-rose-700'}">ข้อ ${labels[i]}:</span> ${c.reason}`;
@@ -6252,28 +6302,6 @@
       updateExamLockOverlay();
       alignCubeToTargetView(q.netId, q.targetView);
       awardQuizResult(picked.isCorrect, q.difficulty);
-    }
-
-    /** Exact quaternion alignment rotating the folded 3D cube to match the isometric targetView! */
-    function alignCubeToTargetView(netId, view) {
-      if (!threeReady || !targetCubeQuat) return;
-      isAutoPlaying = false;
-      syncPlayIcons();
-      foldTarget = 1;
-      document.getElementById('foldSlider').value = '100';
-
-      const b = NET_META[netId].basis;
-      const vR = new THREE.Vector3(...b[view.right].n);
-      const vT = new THREE.Vector3(...b[view.top].n);
-      const vL = new THREE.Vector3(...b[view.left].n);
-      const m = new THREE.Matrix4().makeBasis(vR, vT, vL).transpose();
-      targetCubeQuat.setFromRotationMatrix(m);
-      useCustomCubeQuat = true;
-
-      targetCamYaw = Math.PI / 4; // 45° exact iso
-      targetCamPitch = 0.58;
-      targetCamDist = 4.5;
-      isCamLerping = true;
     }
 
     // =========================================================================
@@ -6308,8 +6336,8 @@
         else if (st && !st.correct) cls += 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100';
         else cls += 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100';
         btn.className = cls;
-        const tag = q.type === 'three' ? '★' : (q.type === 'mark' ? '●' : '');
-        btn.textContent = q.isRandom ? `🎲${q.id}` : `${q.id}${tag}`;
+        const mark = q.type === 'three' ? '★' : (q.type === 'mark' ? '●' : '');
+        btn.textContent = q.isRandom ? `🎲${q.id}` : `${q.id}${mark}`;
         btn.addEventListener('click', () => loadAssemblyQuestion(idx));
         wrap.appendChild(btn);
       });
@@ -6325,7 +6353,7 @@
         const btn = document.createElement('button');
         btn.type = 'button';
         const isSel = state.asmSelectedChoiceIdx === idx;
-        let cls = 'flex flex-col items-center p-2 rounded-xl border-2 transition cursor-pointer w-[calc(33%-6px)] sm:w-[calc(20%-7px)] min-w-[82px] ';
+        let cls = 'flex flex-col items-center p-2 rounded-xl border-2 transition cursor-pointer w-[calc(33%-6px)] sm:w-[calc(20%-8px)] min-w-[84px] ';
         if (state.assemblyAnswered) {
           if (choice.isCorrect) cls += 'bg-emerald-50 border-emerald-500 ring-2 ring-emerald-200';
           else if (isSel) cls += 'bg-rose-50 border-rose-500';
@@ -6336,10 +6364,10 @@
           cls += 'bg-white border-slate-200 hover:border-emerald-300 hover:bg-slate-50';
         }
         btn.className = cls;
-        btn.innerHTML = `<span class="text-[11px] font-extrabold text-slate-700 mb-0.5">${idx + 1}.</span>`;
+        btn.innerHTML = `<span class="text-[11px] font-extrabold text-slate-700 mb-1">${idx + 1}.</span>`;
         const cv = document.createElement('canvas');
-        cv.width = 128; cv.height = 112;
-        cv.className = 'w-16 h-14 sm:w-20 sm:h-16 block paper-well p-0.5';
+        cv.width = 124; cv.height = 112;
+        cv.className = 'w-16 h-14 sm:w-20 sm:h-18 block paper-well p-0.5';
         drawIsoVoxelModel(cv, choice.voxels, {
           rotKey: rotB,
           seamFaces: choice.seamFaces,
@@ -6350,6 +6378,7 @@
           btn.addEventListener('click', () => {
             state.asmSelectedChoiceIdx = idx;
             renderAsmChoicesGrid();
+            SoundFX.playClick();
           });
         }
         grid.appendChild(btn);
@@ -6364,8 +6393,9 @@
       syncPlayIcons();
 
       const q = ASSEMBLY_QUESTIONS[idx];
-      state.activeAssemblyData = prepareAssemblyData(q);
-      state.asmChoices = generateAssemblyChoices(q, state.activeAssemblyData);
+      const data = prepareAssemblyData(q);
+      state.activeAssemblyData = data;
+      state.asmChoices = generateAssemblyChoices(q, data);
 
       document.getElementById('asmTitle').textContent = q.title;
       const badge = document.getElementById('asmDiffBadge');
@@ -6374,51 +6404,52 @@
       document.getElementById('asmSource').textContent = q.source;
       document.getElementById('asmPrompt').textContent = q.prompt;
 
-      // Render 2x2 Exam Box
+      // Render Target complete shape
       drawIsoVoxelModel(document.getElementById('asmTargetCanvas'), q.target, { rotKey: 'id' });
 
-      const p2Canvas = document.getElementById('asmPieceB2Canvas');
-      const pACanvas = document.getElementById('asmPieceACanvas');
+      const cA = document.getElementById('asmPieceACanvas');
+      const cB2 = document.getElementById('asmPieceB2Canvas');
+      const givenLbl = document.getElementById('asmGivenLabel');
+      const missLbl = document.getElementById('asmMissingLabel');
+      const choicePrompt = document.getElementById('asmChoicePrompt');
+
       if (q.type === 'three') {
-        document.getElementById('asmGivenLabel').textContent = 'ชิ้นที่ 1 & ชิ้นที่ 2';
-        p2Canvas.classList.remove('hidden');
-        pACanvas.className = 'w-16 h-16 sm:w-20 sm:h-20 block';
-        drawIsoVoxelModel(pACanvas, state.activeAssemblyData.piece1, { rotKey: q.rot1 || 'id', tintTop: '#dbeafe', tintLeft: '#bfdbfe', tintRight: '#93c5fd' });
-        drawIsoVoxelModel(p2Canvas, state.activeAssemblyData.piece2, { rotKey: q.rot2 || 'id', tintTop: '#d1fae5', tintLeft: '#a7f3d0', tintRight: '#6ee7b7' });
-        document.getElementById('asmMissingLabel').textContent = 'ชิ้นที่ 3 (?)';
-        const cpEl = document.getElementById('asmChoicePrompt');
-        if (cpEl) cpEl.textContent = 'เลือกชิ้นส่วนที่ 3 (1–5) เมื่อนำมาหมุนรวมกับชิ้นที่ 1 และ 2 จะได้รูปสมบูรณ์:';
+        givenLbl.textContent = 'ชิ้นที่ 1 & ชิ้นที่ 2';
+        missLbl.textContent = 'ชิ้นที่ 3 (?)';
+        choicePrompt.textContent = 'เลือกชิ้นส่วนที่ 3 (1–5) เมื่อนำมาประกบรวมกับชิ้นที่ 1 และ 2 จะได้รูปสมบูรณ์:';
+        cA.className = 'w-16 h-16 sm:w-20 sm:h-20 block';
+        cB2.classList.remove('hidden');
+        drawIsoVoxelModel(cA, data.piece1, { rotKey: q.rot1 || 'id', tintTop: '#dbeafe', tintLeft: '#bfdbfe', tintRight: '#93c5fd' });
+        drawIsoVoxelModel(cB2, data.piece2, { rotKey: q.rot2 || 'id', tintTop: '#d1fae5', tintLeft: '#a7f3d0', tintRight: '#6ee7b7' });
       } else {
-        document.getElementById('asmGivenLabel').textContent = 'ชิ้นที่ 1';
-        p2Canvas.classList.add('hidden');
-        pACanvas.className = 'w-24 h-20 sm:w-28 sm:h-24 block';
-        drawIsoVoxelModel(pACanvas, state.activeAssemblyData.pieceA, {
+        givenLbl.textContent = 'ชิ้นที่ 1';
+        missLbl.textContent = 'ชิ้นที่ 2 (?)';
+        choicePrompt.textContent = 'เลือกชิ้นส่วนที่ขาดไป (1–5) เมื่อนำมาหมุนประกบกับชิ้นที่ 1 จะได้รูปสมบูรณ์:';
+        cA.className = 'w-24 h-20 sm:w-28 sm:h-24 block';
+        cB2.classList.add('hidden');
+        drawIsoVoxelModel(cA, data.pieceA, {
           rotKey: q.rotA || 'id',
-          seamFaces: state.activeAssemblyData.seamFacesA,
-          markFaces: state.activeAssemblyData.markFacesA
+          seamFaces: data.seamFacesA,
+          markFaces: data.markFacesA
         });
-        document.getElementById('asmMissingLabel').textContent = 'ชิ้นที่ 2 (?)';
-        const cpEl = document.getElementById('asmChoicePrompt');
-        if (cpEl) cpEl.textContent = 'เลือกชิ้นส่วนที่ขาดไป (1–5) เมื่อนำมาหมุนประกบกับชิ้นที่ 1 จะได้รูปสมบูรณ์:';
       }
 
-      // Reset '?' panel
+      // Legend helper bar
+      const legend = document.getElementById('asmLegend');
+      if (q.type === 'seam') {
+        legend.innerHTML = '<span><strong class="text-slate-900">⬛ พื้นที่สีดำ:</strong> หน้าสัมผัสรอยต่อ (เดือยยื่นต้องเสียบลงร่องเว้าพอดี)</span>';
+      } else if (q.type === 'mark') {
+        legend.innerHTML = '<span><strong class="text-slate-900">⬛ ทึบชนทึบ</strong> และ <strong class="text-slate-900">⁙ จุดชนจุด</strong> เท่านั้น ห้ามสลับลาย!</span>';
+      } else if (q.type === 'three') {
+        legend.innerHTML = `<span><strong class="text-slate-900">สูตรหักปริมาตร:</strong> รวม ${q.target.length} ก้อน − ชิ้น 1 (${data.piece1.length}) − ชิ้น 2 (${data.piece2.length}) = เหลือ <strong class="text-emerald-700">${data.pieceB.length} ก้อน</strong></span>`;
+      } else {
+        legend.innerHTML = `<span><strong class="text-slate-900">โหมดก้อน 3D หมุน:</strong> ชิ้น 1 มี ${data.pieceA.length} ก้อน จากทั้งหมด ${q.target.length} ก้อน (ต้องหาอีก ${data.pieceB.length} ก้อน)</span>`;
+      }
+
       document.getElementById('asmQuestionMark').classList.remove('hidden');
       document.getElementById('asmRevealCanvas').classList.add('hidden');
-
-      // Legend pill
-      const leg = document.getElementById('asmLegend');
-      if (q.type === 'seam') {
-        leg.innerHTML = `<span class="inline-flex items-center gap-1.5 font-semibold"><span class="w-3 h-3 rounded-sm bg-slate-800 inline-block"></span>พื้นที่สีดำ = รอยต่อเดือย–ร่อง (ต้องชนกันสนิท)</span>`;
-      } else if (q.type === 'mark') {
-        leg.innerHTML = `<span class="inline-flex items-center gap-1.5 font-semibold"><span class="w-3 h-3 rounded-sm bg-slate-900 inline-block"></span>ทึบชนทึบ</span><span class="inline-flex items-center gap-1.5 font-semibold"><span class="w-3 h-3 rounded-sm border border-slate-700 bg-white inline-flex items-center justify-center text-[8px] font-bold">::</span>ลายจุดชนลายจุด</span>`;
-      } else if (q.type === 'three') {
-        leg.innerHTML = `<span class="inline-flex items-center gap-1.5 font-semibold"><span class="w-3 h-3 rounded-sm bg-blue-300 inline-block"></span>ชิ้นที่ 1</span><span class="inline-flex items-center gap-1.5 font-semibold"><span class="w-3 h-3 rounded-sm bg-emerald-300 inline-block"></span>ชิ้นที่ 2</span><span class="font-semibold text-amber-700">หักออกจากรูปสมบูรณ์เพื่อหาชิ้นที่ 3 (?)</span>`;
-      } else {
-        leg.innerHTML = `<span class="font-semibold text-slate-600">โหมดชิ้นส่วน 3 มิติหมุนซ้อน — ระวังตัวเลือกที่ขาด/เกิน 1 ก้อนหรือเป็นภาพกระจก!</span>`;
-      }
-
       document.getElementById('asmExplanationBox').classList.add('hidden');
+
       const chkBtn = document.getElementById('btnCheckAssembly');
       chkBtn.disabled = false;
       chkBtn.classList.remove('opacity-50', 'cursor-not-allowed');
@@ -6428,12 +6459,25 @@
       renderAsmScore();
 
       if (state.mode === 'assembly') {
+        foldProgress = 0;
         foldTarget = 0;
         document.getElementById('foldSlider').value = '0';
-        rebuildAssembly3D(q, state.activeAssemblyData);
-        targetCamYaw = 0.78; targetCamPitch = 0.56; targetCamDist = 8.4; isCamLerping = true;
+        rebuildAssembly3D(q, data);
+        resetCameraView();
         updateExamLockOverlay();
       }
+    }
+
+    function animateAssembleReveal() {
+      isAutoPlaying = false;
+      syncPlayIcons();
+      foldProgress = 0;
+      foldTarget = 1;
+      document.getElementById('foldSlider').value = '100';
+      targetCamYaw = 0.78;
+      targetCamPitch = 0.56;
+      targetCamDist = 6.2;
+      isCamLerping = true;
     }
 
     function checkAssemblyAnswer() {
@@ -6444,42 +6488,41 @@
       }
       state.assemblyAnswered = true;
       const q = ASSEMBLY_QUESTIONS[state.currentAsmIdx];
+      const data = state.activeAssemblyData;
       const choices = state.asmChoices;
       const picked = choices[state.asmSelectedChoiceIdx];
       const correctIdx = choices.findIndex(c => c.isCorrect);
+
       state.asmAnsweredMap[q.id] = { correct: picked.isCorrect };
       renderAsmScore();
 
-      // Reveal missing piece in bottom-right cell
       document.getElementById('asmQuestionMark').classList.add('hidden');
       const revC = document.getElementById('asmRevealCanvas');
       revC.classList.remove('hidden');
-      drawIsoVoxelModel(revC, state.activeAssemblyData.pieceB, {
+      drawIsoVoxelModel(revC, data.pieceB, {
         rotKey: q.rot3 || q.rotB || 'id',
-        seamFaces: state.activeAssemblyData.seamFacesB,
-        markFaces: state.activeAssemblyData.markFacesB
+        seamFaces: data.seamFacesB,
+        markFaces: data.markFacesB
       });
 
       const expBox = document.getElementById('asmExplanationBox');
-      const expHeader = document.getElementById('asmExplainHeader');
-      const expBody = document.getElementById('asmExplainBody');
-      const trapDiv = document.getElementById('asmTrapBreakdown');
+      const expH = document.getElementById('asmExplainHeader');
+      const expB = document.getElementById('asmExplainBody');
+      const trap = document.getElementById('asmTrapBreakdown');
 
-      expBox.className = `rounded-xl border p-3.5 space-y-2.5 ${
-        picked.isCorrect ? 'bg-emerald-50 border-emerald-200' : 'bg-rose-50 border-rose-200'
-      }`;
-      expHeader.className = `text-xs sm:text-sm font-extrabold ${picked.isCorrect ? 'text-emerald-800' : 'text-rose-800'}`;
-      expHeader.textContent = picked.isCorrect
+      expBox.className = `rounded-xl border p-3.5 space-y-2.5 ${picked.isCorrect ? 'bg-emerald-50 border-emerald-200' : 'bg-rose-50 border-rose-200'}`;
+      expH.className = `text-xs sm:text-sm font-extrabold ${picked.isCorrect ? 'text-emerald-800' : 'text-rose-800'}`;
+      expH.textContent = picked.isCorrect
         ? `✓ ยอดเยี่ยม! ตอบถูก (ข้อ ${correctIdx + 1})`
         : `✗ ตอบผิด — คำตอบที่ถูกคือข้อ ${correctIdx + 1}`;
-      expBody.textContent = q.summary;
+      expB.textContent = q.summary;
 
-      trapDiv.innerHTML = '';
+      trap.innerHTML = '';
       choices.forEach((c, i) => {
-        const row = document.createElement('div');
-        row.className = 'text-[11px] leading-snug text-slate-700';
-        row.innerHTML = `<span class="font-bold ${c.isCorrect ? 'text-emerald-700' : 'text-rose-700'}">ข้อ ${i + 1}:</span> ${c.reason}`;
-        trapDiv.appendChild(row);
+        const div = document.createElement('div');
+        div.className = 'text-[11px] leading-snug text-slate-700';
+        div.innerHTML = `<span class="font-bold ${c.isCorrect ? 'text-emerald-700' : 'text-rose-700'}">ข้อ ${i + 1}${c.trapTag ? ` (${c.trapTag})` : ''}:</span> ${c.reason}`;
+        trap.appendChild(div);
       });
 
       const chkBtn = document.getElementById('btnCheckAssembly');
@@ -6491,22 +6534,6 @@
       updateExamLockOverlay();
       animateAssembleReveal();
       awardQuizResult(picked.isCorrect, q.difficulty);
-    }
-
-    function animateAssembleReveal() {
-      if (state.mode === 'assembly' && state.examLockMode && !state.assemblyAnswered) {
-        showToast('ตอบคำถามก่อนแล้วระบบจะเฉลย 3D ให้ครับ!');
-        return;
-      }
-      isAutoPlaying = false;
-      syncPlayIcons();
-      foldProgress = 0;
-      foldTarget = 1;
-      document.getElementById('foldSlider').value = '100';
-      targetCamYaw = 0.78;
-      targetCamPitch = 0.56;
-      targetCamDist = 6.2;
-      isCamLerping = true;
     }
 
     // =========================================================================
@@ -6541,8 +6568,7 @@
         else if (st && !st.correct) cls += 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100';
         else cls += 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100';
         btn.className = cls;
-        const tag = q.type === 'combo' ? '★' : '';
-        btn.textContent = q.isRandom ? `🎲${q.id}` : `${q.id}${tag}`;
+        btn.textContent = q.isRandom ? `🎲${q.id}` : `${q.id}${q.type === 'combo' ? '★' : ''}`;
         btn.addEventListener('click', () => loadRotateQuestion(idx));
         wrap.appendChild(btn);
       });
@@ -6551,12 +6577,11 @@
     function renderRotChoicesGrid() {
       const grid = document.getElementById('rotChoicesGrid');
       grid.innerHTML = '';
-
       state.rotChoices.forEach((choice, idx) => {
         const btn = document.createElement('button');
         btn.type = 'button';
         const isSel = state.rotSelectedChoiceIdx === idx;
-        let cls = 'flex flex-col items-center p-2 rounded-xl border-2 transition cursor-pointer w-[calc(33%-6px)] sm:w-[calc(20%-7px)] min-w-[82px] ';
+        let cls = 'flex flex-col items-center p-2 rounded-xl border-2 transition cursor-pointer w-[calc(33%-6px)] sm:w-[calc(20%-8px)] min-w-[84px] ';
         if (state.rotAnswered) {
           if (choice.isCorrect) cls += 'bg-emerald-50 border-emerald-500 ring-2 ring-emerald-200';
           else if (isSel) cls += 'bg-rose-50 border-rose-500';
@@ -6567,15 +6592,13 @@
           cls += 'bg-white border-slate-200 hover:border-amber-300 hover:bg-slate-50';
         }
         btn.className = cls;
-        btn.innerHTML = `<span class="text-[11px] font-extrabold text-slate-700 mb-0.5">${idx + 1}.</span>`;
+        btn.innerHTML = `<span class="text-[11px] font-extrabold text-slate-700 mb-1">${idx + 1}.</span>`;
         const cv = document.createElement('canvas');
-        cv.width = 128; cv.height = 114;
-        cv.className = 'w-16 h-14 sm:w-20 sm:h-16 block paper-well p-0.5';
+        cv.width = 124; cv.height = 112;
+        cv.className = 'w-16 h-14 sm:w-20 sm:h-18 block paper-well p-0.5';
         drawIsoVoxelModel(cv, choice.voxels, {
           rotFn: choice.rotFn,
-          tintTop: '#fef3c7',
-          tintLeft: '#fde68a',
-          tintRight: '#fcd34d'
+          tintTop: '#fef3c7', tintLeft: '#fde68a', tintRight: '#fcd34d'
         });
         btn.appendChild(cv);
         if (!state.rotAnswered) {
@@ -8168,6 +8191,14 @@
         state.mockWrongOnly = !state.mockWrongOnly;
         e.currentTarget.textContent = state.mockWrongOnly ? 'แสดงครบทุกข้อ' : 'กรองดูเฉพาะข้อผิด';
         renderMockReviewList();
+      });
+
+      // Box Folding Quiz Controls
+      document.getElementById('btnCheckAnswer').addEventListener('click', checkBoxAnswer);
+      document.getElementById('btnNextQuestion').addEventListener('click', () => {
+        const idxs = getFilteredBoxIndices();
+        const pos = idxs.indexOf(state.currentQIdx);
+        loadBoxQuestion(idxs[(pos + 1) % idxs.length]);
       });
       document.getElementById('btnAlignAnswer3D').addEventListener('click', () => {
         const q = QUESTIONS[state.currentQIdx];
